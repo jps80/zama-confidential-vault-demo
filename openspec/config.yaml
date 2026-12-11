@@ -1,0 +1,38 @@
+schema: spec-driven
+
+context: |
+  Purpose: a take-home challenge for a Zama presales role. A fictional self-custody wallet
+  ("Quillow Wallet") offers its users stablecoin yield through Zama Confidential Vaults on
+  Sepolia. The app must take a user through one confidential vault deposit end to end, and a
+  demo mode must replay the author's own recorded Sepolia run step by step, each on-chain step
+  linked to its transaction. The audience is a partner's PMs, business stakeholders AND engineers:
+  every screen must say who sent each transaction, who holds ACL access to each encrypted value
+  and by what grant, and who can decrypt it, how and when.
+
+  Hard constraints (from the challenge brief):
+  - Zama SDK from npm `latest` only: @zama-fhe/sdk and @zama-fhe/react-sdk 3.9.2. Never beta/alpha.
+    When reading SDK source, read tag v3.9.2, not main.
+  - Sepolia (chainId 11155111). The public testnet relayer needs no API key.
+  - Demo mode uses data recorded from a real run, never mock data.
+  - No real partner names or confidential information. The partner brand is fictional.
+  - Never commit a private key. .env.example lists every variable the code reads.
+  - All user-facing text, docs and specs in English.
+
+  Technical baseline (verified 2026-12-11):
+  - Next.js App Router + wagmi (injected connector / MetaMask) + @zama-fhe/react-sdk wagmi adapter,
+    following the official examples/react-wagmi at v3.9.2, including the same-origin relayer proxy.
+  - Vault API: @zama-fhe/sdk/vaults and @zama-fhe/react-sdk/vaults (defineVault, useDeposit,
+    useBatch, useOpenBatches, useClaim, useQuit, useDispatch, useFinalize, useRedeem).
+  - Batcher contract: OpenZeppelin BatcherConfidential. ACL claims in the UI must come from the
+    contract source or from on-chain ACL.isAllowed checks, never from assumption.
+  - Every claim about who can decrypt what must be checkable by an engineer: link the tx, name the
+    handle, name the grant (FHE.allow / allowThis / allowTransient / makePubliclyDecryptable).
+
+rules:
+  proposal:
+    - State what is out of scope.
+  design:
+    - Name the SDK hook or contract function behind every on-chain step.
+  tasks:
+    - Break tasks into chunks of at most 2 hours.
+    - Mark tasks that depend on waiting for a Sepolia batch.
