@@ -56,7 +56,7 @@ Follows `examples/react-wagmi@v3.9.2`, so a Zama engineer reading the code sees 
 The deployed batcher may be a different version from OZ `master`. So D5 checks the claims on-chain, and the UI shows "from contract source" wherever it cannot check.
 
 ### D5. On-chain ACL checks
-Read `ACL.isAllowed(handle, account)` at the preset's `aclContractAddress` for handles the app can read (`deposits(batchId, user)`, `totalDeposits(batchId)`, the user's cAsset/cShare balance handles) against {user, batcher, cAsset, cShare}. Public decryptability: `ACL.isAllowedForDecryption(handle)`, if the deployed ACL exposes it. If it does not, the claim falls back to "from contract source". The ACL ABI is taken from the SDK/fhevm package at the pinned version, not written by hand.
+Read `ACL.persistAllowed(handle, account)` (SDK helper `persistAllowedContract`) at the preset's `aclContractAddress` for handles the app can read (`deposits(batchId, user)`, `totalDeposits(batchId)`, the user's cAsset/cShare balance handles) against {user, batcher, cAsset, cShare}. Public decryptability: `ACL.isAllowedForDecryption(handle)`, which is in the SDK's ACL ABI at v3.9.2. Transient grants cannot be checked afterwards and are labelled "from contract source". The ACL ABI is taken from the SDK/fhevm package at the pinned version, not written by hand.
 
 ### D6. Run file
 `RunFile { schemaVersion: 1, chainId, sdkVersion, addresses, steps: Step[] }`, kept in localStorage and exported as `run.json`. Keeper steps are discovered by reading the batcher's `BatchDispatched`, `BatchFinalized` and `Claimed` logs for the stored batch id. Bigints are serialised as strings.
@@ -74,4 +74,4 @@ Read `ACL.isAllowed(handle, account)` at the preset's `aclContractAddress` for h
 
 ## Open Questions
 
-- Whether the deployed ACL exposes `isAllowedForDecryption`. This only changes one label (verified or source-based).
+- Resolved (2026-12-11): `isAllowedForDecryption` is part of the ACL ABI shipped in SDK 3.9.2.
