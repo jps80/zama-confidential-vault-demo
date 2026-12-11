@@ -1,0 +1,28 @@
+{
+  "name": "quillow-confidential-vault-demo",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "spec": "openspec list"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.2",
+    "@zama-fhe/react-sdk": "3.9.2",
+    "@zama-fhe/sdk": "3.9.2",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "viem": "2.58.4",
+    "wagmi": "3.7.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "@types/react": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

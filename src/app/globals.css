@@ -1,0 +1,103 @@
+/* Quillow Wallet — fictional brand. Phone-width wallet column, with an explanation rail. */
+:root {
+  --bg: #f4f1ea;
+  --surface: #ffffff;
+  --ink: #17151f;
+  --muted: #6b6676;
+  --line: #e4dfd5;
+  --brand: #3b2f8f;
+  --brand-ink: #ffffff;
+  --brand-soft: #ece9fb;
+  --ok: #1f7a4d;
+  --ok-soft: #e3f4ea;
+  --warn: #a4570a;
+  --warn-soft: #fdf0dd;
+  --bad: #b3261e;
+  --bad-soft: #fbe6e4;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 14px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+a { color: var(--brand); }
+code, .mono { font-family: var(--mono); font-size: 0.85em; }
+h2, h3 { margin: 0 0 6px; line-height: 1.25; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; }
+
+.shell { max-width: 1180px; margin: 0 auto; padding: 20px 20px 60px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; }
+.logo { width: 34px; height: 34px; border-radius: 10px; background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; font-weight: 800; }
+.mode-tag { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.phone { display: flex; flex-direction: column; gap: 14px; }
+.rail { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 16px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.card.muted, .muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.eyebrow { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.7rem; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
+.error { color: var(--bad); font-size: 0.85rem; margin: 6px 0 0; word-break: break-word; }
+.note { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 8px 10px; font-size: 0.82rem; margin: 8px 0 0; }
+.success { background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 8px 10px; font-size: 0.85rem; margin: 8px 0 0; }
+
+.addresses { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 10px 0 0; font-size: 0.82rem; }
+.addresses dt { color: var(--muted); }
+.addresses dd { margin: 0; font-family: var(--mono); }
+
+.connect-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill { font-family: var(--mono); font-size: 0.8rem; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.pill-ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; font-family: inherit; }
+
+.btn { border: 0; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--brand); color: var(--brand-ink); }
+.btn-secondary { background: var(--brand-soft); color: var(--brand); }
+.btn-warn { background: var(--warn-soft); color: var(--warn); }
+.btn-ghost { background: transparent; color: var(--muted); }
+.btn-sm { padding: 6px 10px; font-size: 0.85rem; }
+.btn-full { width: 100%; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.balance { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hidden-value { letter-spacing: 0.2em; color: var(--muted); }
+
+.input-row { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: #fff; }
+.input-row input { border: 0; outline: 0; flex: 1; padding: 10px 0; font: inherit; font-size: 1.1rem; background: transparent; }
+.input-unit { color: var(--muted); font-weight: 600; }
+
+/* Batch timeline */
+.steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.steps li { display: flex; gap: 8px; align-items: baseline; font-size: 0.88rem; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; transform: translateY(1px); }
+.dot.done { background: var(--ok); }
+.dot.now { background: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+
+/* Access cards */
+.access { border-left: 4px solid var(--brand); }
+.access .plain { font-weight: 600; margin: 4px 0 8px; }
+.access table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 6px; }
+.access th, .access td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.access th { color: var(--muted); font-weight: 600; }
+.badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.badge-ok { background: var(--ok-soft); color: var(--ok); }
+.badge-bad { background: var(--bad-soft); color: var(--bad); }
+.badge-src { background: var(--brand-soft); color: var(--brand); }
+.badge-wait { background: var(--warn-soft); color: var(--warn); }
+.who { display: grid; grid-template-columns: 110px 1fr; gap: 2px 10px; font-size: 0.84rem; margin: 6px 0; }
+.who dt { color: var(--muted); }
+.who dd { margin: 0; }
+details summary { cursor: pointer; color: var(--brand); font-size: 0.85rem; font-weight: 600; margin-top: 6px; }
+
+.footer { margin-top: 30px; color: var(--muted); font-size: 0.8rem; }

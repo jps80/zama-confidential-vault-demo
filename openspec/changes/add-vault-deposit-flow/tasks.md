@@ -2,18 +2,18 @@
 
 ## 1. Scaffold and connect
 
-- [ ] 1.1 Create the Next.js (App Router, TypeScript) app with pinned `@zama-fhe/sdk@3.9.2`, `@zama-fhe/react-sdk@3.9.2`, wagmi, viem, react-query. Verify: `npm run build` passes.
-- [ ] 1.2 Add the `/api/relayer/[...path]` proxy to `https://relayer.testnet.zama.org` and the ZamaProvider with the wagmi adapter (injected connector, Sepolia only). Verify: MetaMask connects, a wrong chain triggers a switch prompt.
-- [ ] 1.3 Add `.env.example` (RPC URL, vault batchers, relayer URL override) and vault config via `defineVault`. Verify: the vault name and asset/share symbols are read from the batcher on load with no wallet connected.
+- [x] 1.1 Create the Next.js (App Router, TypeScript) app with pinned `@zama-fhe/sdk@3.9.2`, `@zama-fhe/react-sdk@3.9.2`, wagmi, viem, react-query. Verify: `npm run build` passes.
+- [x] 1.2 Add the `/api/relayer/[...path]` proxy to `https://relayer.testnet.zama.org` and the ZamaProvider with the wagmi adapter (injected connector, Sepolia only). Verify: MetaMask connects, a wrong chain triggers a switch prompt.
+- [x] 1.3 Add `.env.example` (RPC URL, vault batchers, relayer URL override) and vault config via `defineVault`. Verify: the vault name and asset/share symbols are read from the batcher on load with no wallet connected.
 
 ## 2. Fund and reveal
 
-- [ ] 2.1 Mint and shield button (mint the mock underlying, then `useShield`), with the "shielded amount is public" note. Verify: two Sepolia txs, cUSDC balance handle is non-zero.
-- [ ] 2.2 Hidden balances with click-to-reveal via `useConfidentialBalance` for cUSDC and cShare. Verify: first reveal asks for one signature, the second asks for none.
+- [x] 2.1 Mint and shield button (mint the mock underlying, then `useShield`), with the "shielded amount is public" note. Verify: two Sepolia txs, cUSDC balance handle is non-zero.
+- [x] 2.2 Hidden balances with click-to-reveal via `useConfidentialBalance` for cUSDC and cShare. Verify: first reveal asks for one signature, the second asks for none.
 
 ## 3. Deposit and track (critical path)
 
-- [ ] 3.1 Deposit form with `useDeposit({ vault })`, amount validation and paused-vault handling, storing the batch ref in localStorage. Verify: one tx, the batch id is shown as "queued" and survives a reload.
+- [x] 3.1 Deposit form with `useDeposit({ vault })`, amount validation and paused-vault handling, storing the batch ref in localStorage. Verify: one tx, the batch id is shown as "queued" and survives a reload.
 - [ ] 3.2 **[waits for batch]** Batch row with an exhaustive state switch over `useBatch`, earliest-dispatch countdown, and fallback dispatch/finalize/claim/quit gated on `batch.actions`. Verify: the row moves pending → dispatched → finalized on Sepolia.
 - [ ] 3.3 **[waits for batch]** Reveal the cShare balance after claim; remove the entry once the remaining deposit decrypts to zero. Verify: non-zero cShare balance revealed.
 
@@ -24,7 +24,7 @@
 
 ## 5. Run recording
 
-- [ ] 5.1 Run store (localStorage) that appends a step for each user tx and off-chain reveal, with handles and ACL results. Verify: after a deposit the store holds mint, shield, reveal and join steps with hashes.
+- [x] 5.1 Run store (localStorage) that appends a step for each user tx and off-chain reveal, with handles and ACL results. Verify: after a deposit the store holds mint, shield, reveal and join steps with hashes.
 - [ ] 5.2 **[waits for batch]** Discover keeper txs from batcher logs (`BatchDispatched`, `BatchFinalized`, `Claimed`) for stored batch ids and append them with their real sender. Verify: the dispatch step shows the keeper address and the tx link opens on Etherscan.
 - [ ] 5.3 Export `run.json` (schemaVersion 1; no keys, permits or signatures). Verify: the exported file validates against the TypeScript type and a grep finds no `signature` field.
 
