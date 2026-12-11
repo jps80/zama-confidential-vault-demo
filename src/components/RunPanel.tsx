@@ -1,7 +1,7 @@
 "use client";
 
 import type { Address } from "viem";
-import { short, txUrl } from "@/lib/config";
+import { AccessCard } from "@/components/AccessCard";
 import { clearRun, exportRun, useRun } from "@/lib/run";
 
 /** The recorded run so far: every step, its sender and its transaction. Exported for the demo. */
@@ -12,7 +12,8 @@ export function RunPanel({ account }: { account: Address | undefined }) {
       <div className="row">
         <div>
           <p className="eyebrow">Recorder</p>
-          <h3>This run, step by step</h3>
+          <h3>How this works, step by step</h3>
+          <p className="muted small">Newest first. Each card says who sent the step, who can use each encrypted value, and who can read it.</p>
         </div>
         <div className="connect-bar">
           <button className="btn btn-sm btn-secondary" disabled={!run} onClick={() => run && exportRun(run)}>
@@ -30,24 +31,11 @@ export function RunPanel({ account }: { account: Address | undefined }) {
       {!run ? (
         <p className="muted small">Nothing recorded yet. Every step you take is recorded here, with its transaction.</p>
       ) : (
-        <ol className="steps">
-          {run.steps.map((step) => (
-            <li key={step.id}>
-              <span className="dot done" />
-              <span>
-                <b>{step.kind}</b>
-                {step.batchId && ` · batch #${step.batchId}`} · {step.sentBy === "keeper" ? `keeper ${short(step.from ?? "")}` : "you"}
-                {step.txHash ? (
-                  <>
-                    {" "}· <a href={txUrl(step.txHash)} target="_blank" rel="noreferrer">tx {short(step.txHash)}</a>
-                  </>
-                ) : (
-                  " · off-chain"
-                )}
-              </span>
-            </li>
+        <div className="stack">
+          {[...run.steps].reverse().map((step, i) => (
+            <AccessCard key={step.id} step={step} run={run} open={i === 0} />
           ))}
-        </ol>
+        </div>
       )}
     </section>
   );

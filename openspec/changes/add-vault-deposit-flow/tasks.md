@@ -19,14 +19,14 @@
 
 ## 4. Access transparency
 
-- [ ] 4.1 Access card component (plain-language line plus technical detail) driven by a static step catalogue that encodes design D3/D4. Verify: a card renders for each of the 8 steps.
+- [x] 4.1 Access card component (plain-language line plus technical detail) driven by a static step catalogue that encodes design D3/D4. Verify: a card renders for each of the 8 steps.
 - [ ] 4.2 On-chain ACL checks (`isAllowed`, and `isAllowedForDecryption` if present) for the known handles, shown as verified / mismatch / source-based. Verify: the user's deposit handle shows "verified" for user and batcher.
 
 ## 5. Run recording
 
 - [x] 5.1 Run store (localStorage) that appends a step for each user tx and off-chain reveal, with handles and ACL results. Verify: after a deposit the store holds mint, shield, reveal and join steps with hashes.
 - [ ] 5.2 **[waits for batch]** Discover keeper txs from batcher logs (`BatchDispatched`, `BatchFinalized`, `Claimed`) for stored batch ids and append them with their real sender. Verify: the dispatch step shows the keeper address and the tx link opens on Etherscan.
-- [ ] 5.3 Export `run.json` (schemaVersion 1; no keys, permits or signatures). Verify: the exported file validates against the TypeScript type and a grep finds no `signature` field.
+- [x] 5.3 Export `run.json` (schemaVersion 1; no keys, permits or signatures). Verify: the exported file validates against the TypeScript type and a grep finds no `signature` field.
 
 ## Workflow follow-up
 
