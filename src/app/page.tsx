@@ -1,45 +1,35 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { AssetsView } from "@/components/customer/AssetsView";
 import { EarnView } from "@/components/customer/EarnView";
-import { IntegrationView } from "@/components/integration/IntegrationView";
-import { OpsView } from "@/components/ops/OpsView";
+import { DemoSettings } from "@/components/DemoSettings";
+import { KeeperWatcher } from "@/components/KeeperWatcher";
 import { useCanWrite } from "@/components/ConnectBar";
-import { DEPOSIT_BATCHER, REDEEM_BATCHER, short } from "@/lib/config";
+import { DEPOSIT_BATCHER, REDEEM_BATCHER } from "@/lib/config";
 import { CUSTOMER } from "@/lib/ledger";
 import { useRecorder } from "@/lib/recorder";
-import type { RunFile } from "@/lib/run";
 import { useVaultDetails } from "@/lib/vault-details";
-import recorded from "../../data/run-2026-12-13.json";
 
-const RECORDED_RUN = recorded as unknown as RunFile;
-
-type Tab = "customer" | "operations" | "integration";
-const TABS: { id: Tab; label: string; hint: string }[] = [
-  { id: "customer", label: "Customer app", hint: "What Norvane's customer sees" },
-  { id: "operations", label: "Operations", hint: "Behind the scenes: custody and batches" },
-  { id: "integration", label: "Integration", hint: "How the exchange builds it" },
-];
+type Page = "earn" | "assets";
 
 export default function Home() {
-  const [tab, setTab] = useState<Tab>("customer");
+  const [page, setPage] = useState<Page>("earn");
+  const [settings, setSettings] = useState(false);
   const { details, error } = useVaultDetails();
   const { canWrite, account } = useCanWrite();
   const recorder = useRecorder(details);
 
-  // Deep link: #operations / #integration, handy when recording the video.
+  // #assets deep link, handy when recording.
   useEffect(() => {
-    const sync = () => {
-      const fromHash = window.location.hash.slice(1) as Tab;
-      if (TABS.some((t) => t.id === fromHash)) setTab(fromHash);
-    };
+    const sync = () => setPage(window.location.hash === "#assets" ? "assets" : "earn");
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  const select = (t: Tab) => {
-    setTab(t);
-    history.replaceState(null, "", `#${t}`);
+  const go = (p: Page) => {
+    setPage(p);
+    history.replaceState(null, "", p === "earn" ? "#" : "#assets");
   };
 
   // One permit covers every contract the exchange decrypts from: tokens and batchers.
@@ -55,44 +45,38 @@ export default function Home() {
           <span className="xlogo" aria-hidden>N</span>
           <span>Norvane</span>
         </div>
-        <nav className="xnav" aria-label="Exchange">
-          <span>Markets</span>
-          <span>Trade</span>
-          <span className="active">Earn</span>
-          <span>Assets</span>
+        <nav className="xnav" aria-label="Main">
+          <span className="disabled">Markets</span>
+          <span className="disabled">Trade</span>
+          <button className={page === "earn" ? "active" : ""} onClick={() => go("earn")}>Earn</button>
+          <button className={page === "assets" ? "active" : ""} onClick={() => go("assets")}>Assets</button>
         </nav>
         <div className="xright">
-          <span className="net">Sepolia testnet</span>
+          <span className="net">Demo account</span>
+          <span className="avatar" aria-hidden>{CUSTOMER.name.split(" ").map((w) => w[0]).join("")}</span>
           <span className="user">{CUSTOMER.name}</span>
         </div>
       </header>
 
-      <div className="viewbar" role="tablist" aria-label="Demo views">
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => select(t.id)}>
-            <b>{t.label}</b>
-            <span>{t.hint}</span>
-          </button>
-        ))}
-        <span className="viewbar-signer">
-          Custody signer: {account ? <span className="mono">{short(account)}</span> : "offline"}
-          {account && !canWrite && " (wrong network)"}
-        </span>
-      </div>
-
       <main className="shell">
-        {tab === "customer" && (
-          <EarnView details={details} detailsError={error} custody={account} custodyReady={canWrite} permitContracts={permitContracts} recorder={recorder} />
+        {page === "earn" ? (
+          <EarnView details={details} detailsError={error} custody={account} custodyReady={canWrite} recorder={recorder} onViewPosition={() => go("assets")} />
+        ) : (
+          <AssetsView details={details} custody={account} permitContracts={permitContracts} />
         )}
-        {tab === "operations" && (
-          <OpsView details={details} custody={account} custodyReady={canWrite} permitContracts={permitContracts} recorder={recorder} recordedRun={RECORDED_RUN} />
-        )}
-        {tab === "integration" && <IntegrationView recordedRun={RECORDED_RUN} />}
-        <p className="footer">
-          Norvane Exchange is fictional; customer balances are simulated. On-chain steps are real Sepolia transactions.
-          Zama SDK 3.9.2 · {process.env.NEXT_PUBLIC_COMMIT_SHA?.slice(0, 7) || "local"}
-        </p>
       </main>
+
+      <footer className="xfooter">
+        <span>© Norvane Exchange (fictional). Demo on Sepolia testnet; customer balances are simulated, on-chain transactions are real.</span>
+        <button className="link-btn muted" onClick={() => setSettings(true)}>
+          Demo settings
+        </button>
+      </footer>
+
+      {details && account && <KeeperWatcher details={details} custody={account} permitContracts={permitContracts} recorder={recorder} />}
+      {settings && (
+        <DemoSettings details={details} custody={account} custodyReady={canWrite} permitContracts={permitContracts} recorder={recorder} onClose={() => setSettings(false)} />
+      )}
     </>
   );
 }

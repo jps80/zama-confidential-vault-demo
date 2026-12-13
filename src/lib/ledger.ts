@@ -14,7 +14,7 @@ export const CUSTOMER = { name: "Alex Morgan", id: "NVX-204817" } as const;
 /** Seed: 1,000 simulated USDC, in 6-decimal base units. */
 const SEED_USDC = 1_000_000_000n;
 
-export type PositionState = "submitting" | "pending" | "active" | "returned";
+export type PositionState = "submitting" | "pending" | "active" | "returned" | "failed";
 
 export interface Position {
   id: string;
@@ -24,6 +24,10 @@ export interface Position {
   state: PositionState;
   /** The on-chain batch the exchange's omnibus joined for this subscription. */
   batch?: { batcher: Address; batchId: string; joinedBlock: string };
+  /** The custody's join transaction for this order. */
+  joinTx?: string;
+  /** When the position became active (ISO). */
+  activeAt?: string;
   /** Shares allocated to this customer in the exchange's books, share base units. */
   shares?: string;
 }
@@ -82,30 +86,33 @@ export function openPosition(amount: bigint): string {
 }
 
 /** Custody joined the batch: link the position to it. */
-export function linkPosition(id: string, batch: BatchRef, joinedBlock: bigint) {
+export function linkPosition(id: string, batch: BatchRef, joinedBlock: bigint, joinTx: string) {
   const state = read();
   write({
     ...state,
     positions: state.positions.map((p) =>
       p.id === id
-        ? { ...p, state: "pending", batch: { batcher: getAddress(batch.batcher), batchId: batch.batchId.toString(), joinedBlock: joinedBlock.toString() } }
+        ? { ...p, state: "pending", joinTx, batch: { batcher: getAddress(batch.batcher), batchId: batch.batchId.toString(), joinedBlock: joinedBlock.toString() } }
         : p,
     ),
   });
 }
 
-/** The join failed before reaching the chain: undo the debit. */
-export function cancelPosition(id: string) {
+/** The order failed before reaching the chain: undo the debit, keep the order as failed. */
+export function failPosition(id: string) {
   const state = read();
   const p = state.positions.find((x) => x.id === id);
-  if (!p) return;
-  write({ usdc: (BigInt(state.usdc) + BigInt(p.amount)).toString(), positions: state.positions.filter((x) => x.id !== id) });
+  if (!p || p.state !== "submitting") return;
+  write({
+    usdc: (BigInt(state.usdc) + BigInt(p.amount)).toString(),
+    positions: state.positions.map((x) => (x.id === id ? { ...x, state: "failed" } : x)),
+  });
 }
 
 /** The batch settled and the shares reached the omnibus: allocate them to the customer. */
 export function activatePosition(id: string, shares: bigint) {
   const state = read();
-  write({ ...state, positions: state.positions.map((p) => (p.id === id && p.state !== "active" ? { ...p, state: "active", shares: shares.toString() } : p)) });
+  write({ ...state, positions: state.positions.map((p) => (p.id === id && p.state !== "active" ? { ...p, state: "active", shares: shares.toString(), activeAt: new Date().toISOString() } : p)) });
 }
 
 /** The batch was canceled and the deposit came back to the omnibus: refund the customer. */

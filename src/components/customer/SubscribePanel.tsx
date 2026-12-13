@@ -4,10 +4,9 @@ import { useState } from "react";
 import { useDeposit, useOpenBatches } from "@zama-fhe/react-sdk/vaults";
 import { VaultJoinUnconfirmedError } from "@zama-fhe/sdk";
 import { formatUnits, parseUnits, type Address, type PublicClient } from "viem";
-import { short, txUrl, VAULT } from "@/lib/config";
-import { describeError } from "@/lib/errors";
+import { VAULT } from "@/lib/config";
 import { recordJoin } from "@/lib/join";
-import { cancelPosition, linkPosition, openPosition, useLedger } from "@/lib/ledger";
+import { failPosition, linkPosition, openPosition, useLedger } from "@/lib/ledger";
 import type { useRecorder } from "@/lib/recorder";
 import type { VaultDetails } from "@/lib/vault-details";
 
@@ -16,74 +15,70 @@ interface Props {
   custody: Address | undefined;
   custodyReady: boolean;
   recorder: ReturnType<typeof useRecorder>;
+  onViewPosition: () => void;
 }
 
-type Phase = { kind: "idle" } | { kind: "review" } | { kind: "custody"; positionId: string; submitted: boolean } | { kind: "done"; batchId: string } | { kind: "unconfirmed"; txHash: string };
+type Phase =
+  | { kind: "idle" }
+  | { kind: "review" }
+  | { kind: "processing" }
+  | { kind: "submitted" }
+  | { kind: "delayed" }
+  | { kind: "failed" };
 
-/**
- * The customer subscribes; custody signs (spec: exchange-earn, custody-operations).
- * The customer never sees a wallet. The custody step is shown as an exchange approval,
- * because that is what the MetaMask prompt stands in for.
- */
-export function SubscribePanel({ details, custody, custodyReady, recorder }: Props) {
+const fmt = (v: bigint, d: number) =>
+  Number(formatUnits(v, d)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Subscribe to the product. The exchange places the order from its custody; the customer never signs. */
+export function SubscribePanel({ details, custody, custodyReady, recorder, onViewPosition }: Props) {
   const ledger = useLedger();
   const [amount, setAmount] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const [error, setError] = useState<string>();
   const open = useOpenBatches(VAULT, "deposit");
-  const next = open.data?.[0];
   const paused = open.data ? open.data.length === 0 || open.data.some((b) => b.paused) : false;
+  const deposit = useDeposit();
 
+  const dec = details.asset.decimals;
   const available = BigInt(ledger.usdc);
   let parsed = 0n;
   try {
-    parsed = amount ? parseUnits(amount, details.asset.decimals) : 0n;
+    parsed = amount ? parseUnits(amount, dec) : 0n;
   } catch {}
 
-  const deposit = useDeposit();
-
-  const reason = !custodyReady
-    ? "Subscriptions paused: custody signer offline"
-    : paused
-      ? "This product takes no subscriptions now"
-      : parsed === 0n
-        ? "Enter an amount"
-        : parsed > available
-          ? "Insufficient balance"
-          : null;
+  const reason = !custodyReady || paused
+    ? "Subscriptions temporarily unavailable"
+    : parsed === 0n
+      ? "Enter an amount"
+      : parsed > available
+        ? "Insufficient balance"
+        : null;
 
   const confirm = async () => {
-    setError(undefined);
     const positionId = openPosition(parsed);
-    setPhase({ kind: "custody", positionId, submitted: false });
+    setPhase({ kind: "processing" });
     try {
-      const outcome = await deposit.mutateAsync({
-        vault: VAULT,
-        amount: parsed,
-        onJoinSubmitted: () => setPhase({ kind: "custody", positionId, submitted: true }),
-      });
-      const { batch, blockNumber } = await recordJoin(recorder.client as PublicClient, recorder, custody!, outcome);
-      linkPosition(positionId, batch, blockNumber);
+      const outcome = await deposit.mutateAsync({ vault: VAULT, amount: parsed });
+      const { batch, blockNumber, txHash } = await recordJoin(recorder.client as PublicClient, recorder, custody!, outcome);
+      linkPosition(positionId, batch, blockNumber, txHash);
       setAmount("");
-      setPhase({ kind: "done", batchId: batch.batchId.toString() });
+      setPhase({ kind: "submitted" });
     } catch (e) {
       if (e instanceof VaultJoinUnconfirmedError) {
-        // Mined: the debit stands. Operations must look the batch up; never retry.
-        setPhase({ kind: "unconfirmed", txHash: e.txHash });
+        // Placed on-chain, but not confirmed: the debit stands and the order is never retried.
+        setPhase({ kind: "delayed" });
         return;
       }
-      cancelPosition(positionId);
-      setError(describeError(e, "The subscription could not be placed"));
-      setPhase({ kind: "idle" });
+      failPosition(positionId);
+      setPhase({ kind: "failed" });
     }
   };
 
   return (
     <div className="subscribe">
       <div className="row">
-        <span className="muted small">Available</span>
-        <span className="mono">
-          {formatUnits(available, details.asset.decimals)} USDC
+        <span className="muted small">Amount</span>
+        <span className="muted small">
+          Available <span className="mono">{fmt(available, dec)} USDC</span>
         </span>
       </div>
       <div className="input-row">
@@ -92,72 +87,84 @@ export function SubscribePanel({ details, custody, custodyReady, recorder }: Pro
           inputMode="decimal"
           step="any"
           min="0"
-          placeholder="0.00"
+          placeholder="Minimum 1"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           aria-label="Amount to subscribe"
         />
-        <button className="link-btn" onClick={() => setAmount(formatUnits(available, details.asset.decimals))}>
+        <button className="link-btn" onClick={() => setAmount(formatUnits(available, dec))}>
           Max
         </button>
         <span className="input-unit">USDC</span>
       </div>
+      <dl className="kv tight">
+        <dt>Estimated APY</dt>
+        <dd>— <span className="muted small">(testnet)</span></dd>
+        <dt>Starts earning</dt>
+        <dd>Next settlement, usually within the hour</dd>
+        <dt>Redemption</dt>
+        <dd>Flexible, settled in batches</dd>
+      </dl>
       <button className="btn btn-primary btn-full" disabled={reason !== null} onClick={() => setPhase({ kind: "review" })}>
         {reason ?? "Subscribe"}
       </button>
-      {error && <p className="error">{error}</p>}
-      {phase.kind === "done" && (
-        <p className="success">Subscribed. Your position is pending until the next batch settles.</p>
-      )}
-      {phase.kind === "unconfirmed" && (
-        <p className="note">
-          Your subscription was submitted. Its confirmation is delayed; our team is checking it. (Operations:{" "}
-          <a href={txUrl(phase.txHash)} target="_blank" rel="noreferrer">transaction</a>.)
-        </p>
-      )}
 
       {phase.kind === "review" && (
         <Modal title="Confirm subscription" onClose={() => setPhase({ kind: "idle" })}>
           <dl className="kv">
             <dt>Product</dt>
-            <dd>{details.name}</dd>
+            <dd>Confidential USDC Vault</dd>
             <dt>Amount</dt>
-            <dd className="mono">{amount} USDC</dd>
+            <dd className="mono">{fmt(parsed, dec)} USDC</dd>
             <dt>Starts earning</dt>
-            <dd>
-              After the next batch settles
-              {next && <> (opens for settlement {new Date(Number(next.dispatchableAt) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} at the earliest)</>}
-            </dd>
+            <dd>After the next settlement</dd>
             <dt>Privacy</dt>
-            <dd>Your amount is never visible on-chain</dd>
+            <dd>Your amount stays encrypted on-chain</dd>
           </dl>
+          <p className="small muted">By confirming you agree to the Norvane Earn terms (demo).</p>
           <button className="btn btn-primary btn-full" onClick={() => void confirm()}>
             Confirm
           </button>
         </Modal>
       )}
 
-      {phase.kind === "custody" && (
-        <Modal title="Norvane custody is approving this subscription">
-          <p className="small">
-            The exchange is placing your subscription on-chain from its omnibus custody address. The amount is encrypted
-            before it leaves the exchange.
+      {phase.kind === "processing" && (
+        <Modal title="Processing your subscription">
+          <div className="spinner" aria-hidden />
+          <p className="small center">
+            Norvane is placing your order on-chain from its custody. Your amount is encrypted before it leaves the
+            exchange.
           </p>
-          <div className="custody-box">
-            <span className="badge badge-src">Behind the scenes</span>
-            <p className="small mono">Custody signer {custody ? short(custody) : "—"}</p>
-            <p className="small muted">
-              Demo: the signature is approved in MetaMask. Production: the exchange&apos;s MPC/HSM custody signs.
-            </p>
-          </div>
-          <p className="small">{phase.submitted ? "Submitted. Waiting for confirmation on-chain…" : "Waiting for custody approval…"}</p>
+        </Modal>
+      )}
+
+      {phase.kind === "submitted" && (
+        <Modal title="Subscription submitted" onClose={() => setPhase({ kind: "idle" })}>
+          <p className="small">
+            Your position is <b>pending</b> and starts earning once the next settlement completes.
+          </p>
+          <button className="btn btn-primary btn-full" onClick={() => { setPhase({ kind: "idle" }); onViewPosition(); }}>
+            View position
+          </button>
+        </Modal>
+      )}
+
+      {phase.kind === "delayed" && (
+        <Modal title="Subscription received" onClose={() => setPhase({ kind: "idle" })}>
+          <p className="small">Your order was placed, but its confirmation is taking longer than usual. It will appear in Assets shortly.</p>
+        </Modal>
+      )}
+
+      {phase.kind === "failed" && (
+        <Modal title="Subscription failed" onClose={() => setPhase({ kind: "idle" })}>
+          <p className="small">The order could not be placed. Your balance has not been charged. Please try again.</p>
         </Modal>
       )}
     </div>
   );
 }
 
-function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose?: () => void }) {
+export function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose?: () => void }) {
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
       <div className="modal">

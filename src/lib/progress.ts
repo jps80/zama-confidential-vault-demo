@@ -11,27 +11,27 @@ import { usePublicClient } from "wagmi";
 import { chain } from "@/lib/config";
 import { BATCHER_ABI } from "@/lib/vault-details";
 
-export function useBatchProgress(batch: BatchRef & { joinedBlock: string }, account: Address | undefined, permitContracts: Address[]) {
+export function useBatchProgress(batch: (BatchRef & { joinedBlock: string }) | undefined, account: Address | undefined, permitContracts: Address[]) {
   const client = usePublicClient({ chainId: chain.id });
   const read = useBatch(batch, { account });
-  const remaining = useRemainingDeposit(batch, read.data?.deposit, permitContracts);
+  const remaining = useRemainingDeposit(batch?.batcher, read.data?.deposit, permitContracts);
 
   // A keeper claim pays out without the app. Its Claimed event is the reliable signal: the
   // decrypted deposit can lag, and offering "claim" then sends a redundant transaction
   // (it happened in the recorded run).
   const claimed = useQuery({
-    queryKey: ["claimed", batch.batcher, batch.batchId.toString(), account],
+    queryKey: ["claimed", batch?.batcher, batch?.batchId.toString(), account],
     queryFn: async () =>
       (
         await client!.getContractEvents({
-          address: batch.batcher,
+          address: batch!.batcher,
           abi: BATCHER_ABI,
           eventName: "Claimed",
-          args: { batchId: batch.batchId, account: account! },
-          fromBlock: BigInt(batch.joinedBlock || "0"),
+          args: { batchId: batch!.batchId, account: account! },
+          fromBlock: BigInt(batch!.joinedBlock || "0"),
         })
       ).length > 0,
-    enabled: Boolean(client && account) && read.data?.state === "finalized",
+    enabled: Boolean(client && account && batch) && read.data?.state === "finalized",
     refetchInterval: (q) => (q.state.data ? false : 15_000),
   });
 
@@ -44,10 +44,10 @@ export function useBatchProgress(batch: BatchRef & { joinedBlock: string }, acco
 }
 
 /** The account's remaining deposit in the batch, decrypted under an existing permit (never prompts). */
-function useRemainingDeposit(batch: BatchRef, deposit: Hex | null | undefined, permitContracts: Address[]) {
+function useRemainingDeposit(batcher: Address | undefined, deposit: Hex | null | undefined, permitContracts: Address[]) {
   const { data: hasPermit } = useHasPermit({ contractAddresses: permitContracts });
-  const { data } = useDecryptValues(deposit ? [{ encryptedValue: deposit, contractAddress: batch.batcher }] : [], {
-    enabled: hasPermit === true && Boolean(deposit),
+  const { data } = useDecryptValues(deposit && batcher ? [{ encryptedValue: deposit, contractAddress: batcher }] : [], {
+    enabled: hasPermit === true && Boolean(deposit && batcher),
   });
   const value = deposit ? data?.[deposit] : undefined;
   return typeof value === "bigint" ? value : undefined;

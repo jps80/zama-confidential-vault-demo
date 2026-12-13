@@ -1,11 +1,9 @@
 "use client";
 
-import { formatUnits, type Address } from "viem";
-import { CUSTOMER, useLedger } from "@/lib/ledger";
+import type { Address } from "viem";
 import type { useRecorder } from "@/lib/recorder";
 import type { VaultDetails } from "@/lib/vault-details";
 import { Explainer } from "./Explainer";
-import { Positions } from "./Positions";
 import { SubscribePanel } from "./SubscribePanel";
 
 interface Props {
@@ -13,18 +11,12 @@ interface Props {
   detailsError?: Error;
   custody?: Address;
   custodyReady: boolean;
-  permitContracts: Address[];
   recorder: ReturnType<typeof useRecorder>;
+  onViewPosition: () => void;
 }
 
-/** The customer's Earn page at Norvane Exchange (spec: exchange-earn). No wallet vocabulary here. */
-export function EarnView({ details, detailsError, custody, custodyReady, permitContracts, recorder }: Props) {
-  const ledger = useLedger();
-  const earning = ledger.positions
-    .filter((p) => p.state === "pending" || p.state === "active" || p.state === "submitting")
-    .reduce((sum, p) => sum + BigInt(p.amount), 0n);
-  const dec = details?.asset.decimals ?? 6;
-
+/** Norvane Earn: the confidential vault as a product. No wallet or contract vocabulary. */
+export function EarnView({ details, detailsError, custody, custodyReady, recorder, onViewPosition }: Props) {
   return (
     <div className="page">
       <section className="hero">
@@ -32,73 +24,56 @@ export function EarnView({ details, detailsError, custody, custodyReady, permitC
           <p className="eyebrow">Norvane Earn</p>
           <h1>Earn on your stablecoins. Keep your position private.</h1>
           <p className="muted">
-            Confidential Vaults, powered by Zama: the same on-chain yield vaults, with your amount encrypted end to end.
+            Our first confidential product: on-chain yield where nobody outside Norvane can see how much you put in.
           </p>
-        </div>
-        <div className="account-card">
-          <p className="eyebrow">
-            {CUSTOMER.name} · {CUSTOMER.id} <span className="sim-tag">Simulated account</span>
-          </p>
-          <div className="kpis">
-            <div>
-              <span className="muted small">Available</span>
-              <b className="mono">{formatUnits(BigInt(ledger.usdc), dec)} USDC</b>
-            </div>
-            <div>
-              <span className="muted small">In Earn</span>
-              <b className="mono">{formatUnits(earning, dec)} USDC</b>
-            </div>
-          </div>
         </div>
       </section>
 
       <section className="panel product">
         <div className="product-info">
           <div className="row-start">
-            <span className="token-icon" aria-hidden>
-              $
-            </span>
+            <span className="token-icon" aria-hidden>$</span>
             <div>
-              <h2>{details?.name ?? "Loading product…"}</h2>
-              <p className="muted small">USDC · Confidential Vault · Powered by Zama</p>
+              <h2>Confidential USDC Vault</h2>
+              <p className="muted small">USDC · Flexible · Powered by Zama</p>
             </div>
-            <span className="badge badge-ok">Confidential</span>
+            <span className="badge badge-ok">New</span>
           </div>
-          {detailsError && <p className="error">Product unavailable: could not read the vault on-chain.</p>}
+          {detailsError && <p className="error">This product is temporarily unavailable.</p>}
           <dl className="terms">
             <div>
               <dt>Estimated APY</dt>
-              <dd>— <span className="muted small">(testnet: no yield)</span></dd>
+              <dd>— <span className="muted small">testnet</span></dd>
             </div>
             <div>
-              <dt>Subscribe</dt>
-              <dd>Anytime</dd>
+              <dt>Asset</dt>
+              <dd>USDC</dd>
             </div>
             <div>
-              <dt>Starts earning</dt>
-              <dd>Next settlement batch</dd>
+              <dt>Lock-up</dt>
+              <dd>None</dd>
             </div>
             <div>
               <dt>Your amount on-chain</dt>
               <dd>Encrypted</dd>
             </div>
           </dl>
+          <h4>Why it is private</h4>
           <ul className="bullets">
-            <li>Your USDC is pooled with other subscribers and deposited into an on-chain yield vault (ERC-4626).</li>
-            <li>Nobody outside Norvane can see how much you, or Norvane, put in.</li>
-            <li>You receive vault shares in your Norvane account once the batch settles.</li>
+            <li>Your USDC is pooled with other subscribers and deposited into an on-chain yield vault.</li>
+            <li>Amounts are encrypted with Zama&apos;s confidential technology: nobody outside Norvane can see how much you, or Norvane, put in.</li>
+            <li>Only the total of each settlement batch is public. You receive vault shares in your Norvane account.</li>
           </ul>
+          {details && <p className="muted small">Underlying vault: {details.name}</p>}
         </div>
         <div className="product-action">
           {details ? (
-            <SubscribePanel details={details} custody={custody} custodyReady={custodyReady} recorder={recorder} />
+            <SubscribePanel details={details} custody={custody} custodyReady={custodyReady} recorder={recorder} onViewPosition={onViewPosition} />
           ) : (
             <p className="muted small">Loading…</p>
           )}
         </div>
       </section>
-
-      {details && <Positions details={details} custody={custody} permitContracts={permitContracts} />}
 
       <Explainer />
     </div>

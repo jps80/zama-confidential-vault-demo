@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useClaim, useDispatch, useFinalize, useQuit } from "@zama-fhe/react-sdk/vaults";
 import type { TransactionResult } from "@zama-fhe/sdk";
 import type { Batch } from "@zama-fhe/sdk/vaults";
 import { formatUnits, type Address, type PublicClient } from "viem";
 import { describeError } from "@/lib/errors";
 import { batchKey, useBatches, type StoredBatch } from "@/lib/batches";
-import { discoverBatchSteps } from "@/lib/keeper";
 import type { useRecorder } from "@/lib/recorder";
 import type { Step } from "@/lib/run";
 import { useBatchProgress } from "@/lib/progress";
@@ -49,19 +48,6 @@ function BatchRow({ batch, details, account, canWrite, permitContracts, recorder
   const now = useWallClock();
   const { read, remaining, paidOut, claimPending } = useBatchProgress(batch, account, permitContracts);
   const { data, error, dataUpdatedAt, refetch } = read;
-
-  // Record txs sent by the keeper (or anyone) whenever the batch moves on. recordTx dedupes.
-  const seen = useRef<string>("");
-  const [discoverError, setDiscoverError] = useState<string>();
-  useEffect(() => {
-    if (!data || !client) return;
-    const stamp = `${data.state}:${paidOut}`;
-    if (data.state === "pending" || seen.current === stamp) return;
-    seen.current = stamp;
-    discoverBatchSteps(client, recorder, batch, account, details).catch((e) =>
-      setDiscoverError(describeError(e, "Could not read the batch's events")),
-    );
-  }, [data, client, recorder, batch, account, details, paidOut]);
 
   // Fallback actions, recorded as sent by the user.
   const sent = (kind: Step["kind"]) => ({
@@ -123,7 +109,6 @@ function BatchRow({ batch, details, account, canWrite, permitContracts, recorder
         </p>
       )}
       {actionError && <p className="error">{describeError(actionError, "Transaction failed")}</p>}
-      {discoverError && <p className="error">{discoverError}</p>}
     </div>
   );
 }
