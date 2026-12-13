@@ -100,11 +100,10 @@ export function DepositCard({ details, account, canWrite, permitContracts, recor
   return (
     <section className="card stack">
       <div>
-        <p className="eyebrow">Step 2 · Earn</p>
-        <h3>Deposit into {details.name}</h3>
+        <p className="eyebrow">PRIVATE EARN</p>
+        <h3>Make a confidential deposit</h3>
         <p className="muted small">
-          Your amount is encrypted in this browser before it leaves. It joins a shared batch; only the batch total is
-          ever decrypted.
+          Your individual amount is encrypted in this browser before it leaves. It joins a shared batch. Individual deposits remain encrypted; only the aggregate batch total is made publicly decryptable for settlement.
           {nextBatch && (
             <>
               {" "}Next batch #{nextBatch.batchId.toString()} can be sent{" "}
@@ -148,8 +147,7 @@ export function DepositCard({ details, account, canWrite, permitContracts, recor
       </p>
       {deposit.data && (
         <p className="success">
-          Queued in batch #{deposit.data.batches[0]?.batchId.toString()}. Not deposited yet: you get shares once the batch
-          is processed (about an hour on Sepolia).
+          Your deposit is queued in batch #{deposit.data.batches[0]?.batchId.toString()}. Shares arrive after the batch is processed. Sepolia batch timing depends on the vault schedule.
         </p>
       )}
       {unconfirmed && (
