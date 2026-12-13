@@ -104,7 +104,7 @@ function save(run: RunFile) {
   emit();
 }
 
-/** Append a step. A step with the same txHash and kind is never added twice. */
+/** Append a step. A step with the same txHash and kind is merged, never added twice. */
 export function recordStep(
   account: Address,
   addresses: Record<string, Address>,
@@ -121,7 +121,14 @@ export function recordStep(
     startedAt: now,
     steps: [],
   };
-  if (step.txHash && run.steps.some((s) => s.txHash === step.txHash && s.kind === step.kind)) return;
+  // Same tx and kind already recorded: merge, so a later discovery can add what an earlier one missed.
+  const existing = step.txHash ? run.steps.find((s) => s.txHash === step.txHash && s.kind === step.kind) : undefined;
+  if (existing) {
+    const merged = { ...existing, ...step, id: existing.id, at: existing.at };
+    if (JSON.stringify(merged) === JSON.stringify(existing)) return;
+    save({ ...run, steps: run.steps.map((s) => (s.id === existing.id ? merged : s)) });
+    return;
+  }
   const full: Step = { ...step, at: step.at ?? now, id: `${run.steps.length + 1}-${step.kind}` };
   save({ ...run, addresses: { ...run.addresses, ...addresses }, steps: [...run.steps, full].sort(byTime) });
 }

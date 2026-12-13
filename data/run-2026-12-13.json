@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 1,
+  "app": "quillow-wallet",
+  "chainId": 11155111,
+  "sdkVersion": "3.9.2",
+  "account": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+  "addresses": {
+    "depositBatcher": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+    "redeemBatcher": "0x348c6057d679C5F6Fab034d38872E40394B06849",
+    "acl": "0xf0Ffdc93b7E186bC2f8CB3dAA75D86d1930A433D",
+    "asset": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639",
+    "share": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66",
+    "erc4626": "0xAbca19eaBB28E7Af4D4497916e3212E705Bbed59"
+  },
+  "startedAt": "2026-12-13T17:04:44.318Z",
+  "steps": [
+    {
+      "kind": "permit",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "at": "2026-12-13T17:04:44.318Z",
+      "id": "1-permit"
+    },
+    {
+      "kind": "reveal-asset",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "revealed": {
+        "label": "Your cUSDCMock balance",
+        "value": "0",
+        "symbol": "cUSDCMock"
+      },
+      "at": "2026-12-13T17:04:44.642Z",
+      "id": "2-reveal-asset"
+    },
+    {
+      "kind": "permit",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "at": "2026-12-13T17:04:55.075Z",
+      "id": "3-permit"
+    },
+    {
+      "kind": "reveal-share",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "revealed": {
+        "label": "Your cgtusdcf balance",
+        "value": "0",
+        "symbol": "cgtusdcf"
+      },
+      "at": "2026-12-13T17:04:55.118Z",
+      "id": "4-reveal-share"
+    },
+    {
+      "kind": "mint",
+      "onChain": true,
+      "txHash": "0x48b61317e20e14d111eba5668059c8d3d6c919f96db3abd8855c61335d6ab0b0",
+      "blockNumber": "12330368",
+      "at": "2026-12-13T17:06:36.000Z",
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "to": "0x9b5Cd13b8eFbB58Dc25A05CF411D8056058aDFfF",
+      "sentBy": "user",
+      "publicValues": [
+        {
+          "label": "Minted USDCMock (public ERC-20)",
+          "value": "100 USDCMock"
+        }
+      ],
+      "id": "5-mint"
+    },
+    {
+      "kind": "shield",
+      "onChain": true,
+      "txHash": "0xe1a2b380a363f360de9b193a23d12c05b645dc481977c47b27751260d91f214b",
+      "blockNumber": "12330371",
+      "at": "2026-12-13T17:07:24.000Z",
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "to": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639",
+      "sentBy": "user",
+      "publicValues": [
+        {
+          "label": "Shielded amount (public: it is an ERC-20 transfer)",
+          "value": "100 USDCMock"
+        }
+      ],
+      "handles": [
+        {
+          "label": "Your cUSDCMock balance",
+          "handle": "0x93e1c32ee1302c6f7b86187761a29d7a162cd84f50ff0000000000aa36a70500",
+          "contract": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639"
+        }
+      ],
+      "acl": [
+        {
+          "handle": "0x93e1c32ee1302c6f7b86187761a29d7a162cd84f50ff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "You",
+          "allowed": true
+        },
+        {
+          "handle": "0x93e1c32ee1302c6f7b86187761a29d7a162cd84f50ff0000000000aa36a70500",
+          "subject": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639",
+          "subjectLabel": "cUSDCMock contract",
+          "allowed": true
+        },
+        {
+          "handle": "0x93e1c32ee1302c6f7b86187761a29d7a162cd84f50ff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        }
+      ],
+      "id": "6-shield"
+    },
+    {
+      "kind": "reveal-asset",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "revealed": {
+        "label": "Your cUSDCMock balance",
+        "value": "100",
+        "symbol": "cUSDCMock"
+      },
+      "at": "2026-12-13T17:07:31.735Z",
+      "id": "7-reveal-asset"
+    },
+    {
+      "kind": "deposit",
+      "onChain": true,
+      "txHash": "0xf56e451d0a2b2ee5da995f3726e94509fcd69355fa8a479e98dedcdc557f4242",
+      "blockNumber": "12330397",
+      "at": "2026-12-13T17:12:48.000Z",
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "to": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639",
+      "sentBy": "user",
+      "batchId": "692",
+      "handles": [
+        {
+          "label": "The amount you just joined with",
+          "handle": "0xe67d1de9be8982842029842ffa2bb51f69f164f4aaff0000000000aa36a70500",
+          "contract": "0x3bF788Df17883354e36ce484666AEDF480eC830E"
+        },
+        {
+          "label": "Your deposit in batch #692",
+          "handle": "0x75aeef9fc3cda510af800d6917e43cbbcab1e66282ff0000000000aa36a70500",
+          "contract": "0x3bF788Df17883354e36ce484666AEDF480eC830E"
+        },
+        {
+          "label": "Batch #692 total (all depositors)",
+          "handle": "0x1b4a9977512f19efbc78435beefe18e79b94eb165eff0000000000aa36a70500",
+          "contract": "0x3bF788Df17883354e36ce484666AEDF480eC830E"
+        }
+      ],
+      "acl": [
+        {
+          "handle": "0xe67d1de9be8982842029842ffa2bb51f69f164f4aaff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "You",
+          "allowed": true
+        },
+        {
+          "handle": "0xe67d1de9be8982842029842ffa2bb51f69f164f4aaff0000000000aa36a70500",
+          "subject": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+          "subjectLabel": "Deposit batcher",
+          "allowed": true
+        },
+        {
+          "handle": "0xe67d1de9be8982842029842ffa2bb51f69f164f4aaff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        },
+        {
+          "handle": "0x75aeef9fc3cda510af800d6917e43cbbcab1e66282ff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "You",
+          "allowed": true
+        },
+        {
+          "handle": "0x75aeef9fc3cda510af800d6917e43cbbcab1e66282ff0000000000aa36a70500",
+          "subject": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+          "subjectLabel": "Deposit batcher",
+          "allowed": true
+        },
+        {
+          "handle": "0x75aeef9fc3cda510af800d6917e43cbbcab1e66282ff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        },
+        {
+          "handle": "0x1b4a9977512f19efbc78435beefe18e79b94eb165eff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "You",
+          "allowed": false
+        },
+        {
+          "handle": "0x1b4a9977512f19efbc78435beefe18e79b94eb165eff0000000000aa36a70500",
+          "subject": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+          "subjectLabel": "Deposit batcher",
+          "allowed": true
+        },
+        {
+          "handle": "0x1b4a9977512f19efbc78435beefe18e79b94eb165eff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        }
+      ],
+      "id": "8-deposit"
+    },
+    {
+      "kind": "reveal-asset",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "revealed": {
+        "label": "Your cUSDCMock balance",
+        "value": "90",
+        "symbol": "cUSDCMock"
+      },
+      "at": "2026-12-13T17:12:56.198Z",
+      "id": "9-reveal-asset"
+    },
+    {
+      "kind": "dispatch",
+      "onChain": true,
+      "txHash": "0x47553103654d91e24b0ce43837c09c58f351738f466eb1f23ab22c68936c4b30",
+      "blockNumber": "12330444",
+      "at": "2026-12-13T17:23:00.000Z",
+      "from": "0xA90b53dD02b09eb978764AC136A6C59326BF78B7",
+      "to": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "sentBy": "keeper",
+      "batchId": "692",
+      "handles": [
+        {
+          "label": "Batch #692 total (all depositors)",
+          "handle": "0x1b4a9977512f19efbc78435beefe18e79b94eb165eff0000000000aa36a70500",
+          "contract": "0x3bF788Df17883354e36ce484666AEDF480eC830E"
+        },
+        {
+          "label": "Batch #692 total being unwrapped (unwrap request)",
+          "handle": "0xa3c097388cec1f5d18f3ba7bf0a44c3f7356a61ffeff0000000000aa36a70500",
+          "contract": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639"
+        }
+      ],
+      "acl": [
+        {
+          "handle": "0x1b4a9977512f19efbc78435beefe18e79b94eb165eff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "You",
+          "allowed": false
+        },
+        {
+          "handle": "0x1b4a9977512f19efbc78435beefe18e79b94eb165eff0000000000aa36a70500",
+          "subject": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+          "subjectLabel": "Deposit batcher",
+          "allowed": true
+        },
+        {
+          "handle": "0x1b4a9977512f19efbc78435beefe18e79b94eb165eff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        },
+        {
+          "handle": "0xa3c097388cec1f5d18f3ba7bf0a44c3f7356a61ffeff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "You",
+          "allowed": false
+        },
+        {
+          "handle": "0xa3c097388cec1f5d18f3ba7bf0a44c3f7356a61ffeff0000000000aa36a70500",
+          "subject": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639",
+          "subjectLabel": "cUSDCMock contract",
+          "allowed": true
+        },
+        {
+          "handle": "0xa3c097388cec1f5d18f3ba7bf0a44c3f7356a61ffeff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": true
+        }
+      ],
+      "id": "10-dispatch"
+    },
+    {
+      "kind": "finalize",
+      "onChain": true,
+      "txHash": "0xa83670a49bf22c3f6286317b5246708db764ab6043b306597b65385a8b569f21",
+      "blockNumber": "12330454",
+      "at": "2026-12-13T17:25:00.000Z",
+      "from": "0x974b27af6914F9A5976c777d840ff5F406F3f828",
+      "to": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "sentBy": "keeper",
+      "batchId": "692",
+      "publicValues": [
+        {
+          "label": "Exchange rate set for the batch (public)",
+          "value": "1000000000000"
+        }
+      ],
+      "id": "11-finalize"
+    },
+    {
+      "kind": "claim",
+      "onChain": true,
+      "txHash": "0xe85b35cf641710fa17a3792c70c73c20b5943747848a85e58ca75d056cd506fe",
+      "blockNumber": "12330464",
+      "at": "2026-12-13T17:27:12.000Z",
+      "from": "0xA90b53dD02b09eb978764AC136A6C59326BF78B7",
+      "to": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "sentBy": "keeper",
+      "batchId": "692",
+      "handles": [
+        {
+          "label": "Shares sent to you by this claim",
+          "handle": "0x4d9b746cc3f20842bd8d936d58f912e745dc7cb916ff0000000000aa36a70500",
+          "contract": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66"
+        },
+        {
+          "label": "Your cgtusdcf balance",
+          "handle": "0xa01415731e3ecb1523cf7c88d1bd62e29c2eabe89aff0000000000aa36a70500",
+          "contract": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66"
+        }
+      ],
+      "acl": [
+        {
+          "handle": "0x4d9b746cc3f20842bd8d936d58f912e745dc7cb916ff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "You",
+          "allowed": true
+        },
+        {
+          "handle": "0x4d9b746cc3f20842bd8d936d58f912e745dc7cb916ff0000000000aa36a70500",
+          "subject": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66",
+          "subjectLabel": "cgtusdcf contract",
+          "allowed": true
+        },
+        {
+          "handle": "0x4d9b746cc3f20842bd8d936d58f912e745dc7cb916ff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        },
+        {
+          "handle": "0xa01415731e3ecb1523cf7c88d1bd62e29c2eabe89aff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "You",
+          "allowed": true
+        },
+        {
+          "handle": "0xa01415731e3ecb1523cf7c88d1bd62e29c2eabe89aff0000000000aa36a70500",
+          "subject": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66",
+          "subjectLabel": "cgtusdcf contract",
+          "allowed": true
+        },
+        {
+          "handle": "0xa01415731e3ecb1523cf7c88d1bd62e29c2eabe89aff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        }
+      ],
+      "id": "14-claim"
+    },
+    {
+      "kind": "claim",
+      "onChain": true,
+      "txHash": "0x1c99a5a19dd832bfa5cb1a82bd4de47387fadb8ee73261f05367056e48689564",
+      "blockNumber": "12330473",
+      "at": "2026-12-13T17:29:12.000Z",
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "to": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "sentBy": "user",
+      "batchId": "692",
+      "id": "12-claim"
+    },
+    {
+      "kind": "reveal-share",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "revealed": {
+        "label": "Your cgtusdcf balance",
+        "value": "10",
+        "symbol": "cgtusdcf"
+      },
+      "at": "2026-12-13T17:29:22.819Z",
+      "id": "13-reveal-share"
+    }
+  ]
+}

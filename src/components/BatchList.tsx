@@ -5,13 +5,14 @@ import { useDecryptValues, useHasPermit } from "@zama-fhe/react-sdk";
 import { useBatch, useClaim, useDispatch, useFinalize, useQuit } from "@zama-fhe/react-sdk/vaults";
 import type { TransactionResult } from "@zama-fhe/sdk";
 import type { Batch } from "@zama-fhe/sdk/vaults";
+import { useQuery } from "@tanstack/react-query";
 import { formatUnits, type Address, type PublicClient } from "viem";
 import { describeError } from "@/lib/errors";
 import { batchKey, useBatches, type StoredBatch } from "@/lib/batches";
 import { discoverBatchSteps } from "@/lib/keeper";
 import type { useRecorder } from "@/lib/recorder";
 import type { Step } from "@/lib/run";
-import type { VaultDetails } from "@/lib/vault-details";
+import { BATCHER_ABI, type VaultDetails } from "@/lib/vault-details";
 
 // A keeper normally settles a dispatched batch. After this long, offer to settle it ourselves.
 const FINALIZE_AFTER_SECONDS = 15 * 60;
@@ -49,7 +50,27 @@ function BatchRow({ batch, details, account, canWrite, permitContracts, recorder
   const now = useWallClock();
   const { data, error, dataUpdatedAt, refetch } = useBatch(batch, { account });
   const remaining = useRemainingDeposit(batch, data?.deposit, permitContracts);
-  const paidOut = remaining === 0n && (data?.state === "finalized" || data?.state === "canceled");
+  // A keeper claim pays out without the app. Its Claimed event is the reliable signal: the
+  // decrypted deposit can lag behind, and offering "claim" then sends a redundant transaction
+  // (it happened in the recorded run).
+  const claimed = useQuery({
+    queryKey: ["claimed", batchKey(batch), account],
+    queryFn: async () =>
+      (
+        await client!.getContractEvents({
+          address: batch.batcher,
+          abi: BATCHER_ABI,
+          eventName: "Claimed",
+          args: { batchId: batch.batchId, account },
+          fromBlock: BigInt(batch.joinedBlock || "0"),
+        })
+      ).length > 0,
+    enabled: Boolean(client) && data?.state === "finalized",
+    refetchInterval: (q) => (q.state.data ? false : 15_000),
+  });
+  const paidOut =
+    (data?.state === "finalized" && claimed.data === true) ||
+    (remaining === 0n && (data?.state === "finalized" || data?.state === "canceled"));
 
   // Record txs sent by the keeper (or anyone) whenever the batch moves on. recordTx dedupes.
   const seen = useRef<string>("");
@@ -85,7 +106,7 @@ function BatchRow({ batch, details, account, canWrite, permitContracts, recorder
   // Chain time: the read's block time plus wall time since the read, so a skewed clock does not matter.
   const chainNow = Number(data.observedAt) + Math.max(0, now - Math.floor(dataUpdatedAt / 1000));
   const stage = paidOut ? 4 : data.state === "finalized" ? 2 : data.state === "dispatched" ? 1 : 0;
-  const { label, action } = describe(data, chainNow, paidOut, details);
+  const { label, action } = describe(data, chainNow, paidOut, details, claimed.isPending);
 
   const run = (what: NonNullable<typeof action>["kind"]) => {
     if (what === "dispatch") dispatch.mutate({ chainId: batch.chainId, batcher: batch.batcher });
@@ -132,7 +153,7 @@ function BatchRow({ batch, details, account, canWrite, permitContracts, recorder
 type Action = { kind: "dispatch" | "finalize" | "claim" | "quit"; label: string; fallback: boolean };
 
 /** What to show and offer in each state. Exhaustive: TypeScript flags a missing state. */
-function describe(batch: Batch, now: number, paidOut: boolean, details: VaultDetails): { label: string; action?: Action } {
+function describe(batch: Batch, now: number, paidOut: boolean, details: VaultDetails, claimPending = false): { label: string; action?: Action } {
   const offer = (kind: Action["kind"], label: string, fallback: boolean): Action | undefined =>
     batch.actions.includes(kind) ? { kind, label, fallback } : undefined;
   switch (batch.state) {
@@ -154,6 +175,7 @@ function describe(batch: Batch, now: number, paidOut: boolean, details: VaultDet
     case "finalized": {
       const rate = Number(batch.exchangeRate.rate) / 10 ** batch.exchangeRate.decimals;
       if (paidOut) return { label: `Done. Your ${details.share.symbol} shares are in your wallet. Reveal them below.` };
+      if (batch.actions.includes("claim") && claimPending) return { label: "Settled. Checking whether the keeper already delivered your shares…" };
       return { label: `Settled at ${rate} ${details.share.symbol} per ${details.asset.symbol}. Waiting for the keeper to deliver your shares.`, action: offer("claim", "Claim my shares now", true) };
     }
     case "canceled":
