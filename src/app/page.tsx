@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AssetsView } from "@/components/customer/AssetsView";
 import { EarnView } from "@/components/customer/EarnView";
 import { DemoSettings } from "@/components/DemoSettings";
@@ -13,7 +13,18 @@ import { useVaultDetails } from "@/lib/vault-details";
 
 type Page = "earn" | "assets";
 
+// The app's state (custody wallet, demo ledger, recorded run) only exists in the browser, so it
+// renders on the client only. Rendering it on the server produced hydration mismatches.
+const noop = () => () => {};
+function useMounted() {
+  return useSyncExternalStore(noop, () => true, () => false);
+}
+
 export default function Home() {
+  return useMounted() ? <App /> : null;
+}
+
+function App() {
   const [page, setPage] = useState<Page>("earn");
   const [settings, setSettings] = useState(false);
   const { details, error } = useVaultDetails();

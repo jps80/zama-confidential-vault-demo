@@ -38,6 +38,7 @@ interface LedgerState {
 }
 
 const KEY = `norvane-ledger:${chain.id}`;
+const SERVER_SNAPSHOT: LedgerState = { usdc: SEED_USDC.toString(), positions: [] };
 const listeners = new Set<() => void>();
 let cached: LedgerState | undefined;
 
@@ -69,7 +70,7 @@ export function useLedger(): LedgerState {
       return () => listeners.delete(l);
     },
     read,
-    () => ({ usdc: SEED_USDC.toString(), positions: [] }),
+    () => SERVER_SNAPSHOT,
   );
 }
 
