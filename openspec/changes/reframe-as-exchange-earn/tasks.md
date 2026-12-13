@@ -2,7 +2,7 @@
 
 ## 1. Close the previous change
 
-- [ ] 1.1 Load the author's `run.json` and confirm it holds the join, dispatch, finalize and claim with tx links. Mark the verified tasks in `add-vault-deposit-flow` (3.2, 3.3, 5.2, and 4.2 if no ACL mismatch), and archive it. Verify: `openspec list` shows it archived, and `openspec/specs/` holds its three specs.
+- [x] 1.1 Load the author's `run.json` and confirm it holds the join, dispatch, finalize and claim with tx links. Mark the verified tasks in `add-vault-deposit-flow` (3.2, 3.3, 5.2, and 4.2 if no ACL mismatch), and archive it. Verify: `openspec list` shows it archived, and `openspec/specs/` holds its three specs.
 
 ## 2. Exchange shell and customer view
 
@@ -17,7 +17,12 @@
 - [ ] 3.3 Engineers' drill-down per moment reusing `AccessCard`, closed by default, with exchange wording. Verify: no handle visible until opened.
 - [ ] 3.4 Caveats (ledger-level customer privacy; public batch total), plus a check of how many depositors joined the recorded batch. Verify: the Settle moment states the real count.
 
-## 4. Follow-ups
+## 4. Integration tab
 
-- [ ] 4.1 Update the `add-demo-replay` proposal and spec so the demo replays inside the exchange UI. Verify: `openspec validate add-demo-replay` passes.
-- [ ] 4.2 Update README partner section (exchange, omnibus custody, why). Verify: README names Norvane Exchange and the custody stand-in.
+- [ ] 4.1 Architecture diagram (exchange-built / Zama / on-chain) with labelled flows. Verify: every component carries one of the three owner tags.
+- [ ] 4.2 SDK snippets per moment (`createWrappedToken(...).shield`, `prepareDeposit`, `readBatch`, `decryptBalanceAs` / permits), each linked to the recorded tx, plus the production checklist. Verify: snippets typecheck against @zama-fhe/sdk 3.9.2 in a scratch file.
+
+## 5. Follow-ups
+
+- [ ] 5.1 Update the `add-demo-replay` proposal and spec so the demo replays inside the exchange UI. Verify: `openspec validate add-demo-replay` passes.
+- [ ] 5.2 Update README partner section (exchange, omnibus custody, why). Verify: README names Norvane Exchange and the custody stand-in.

@@ -17,8 +17,8 @@
 
 ## Decisions
 
-### D1. Two views in one page, switched by a tab
-A "Customer" tab and an "Operations (behind the scenes)" tab. The video can show the customer story first, then the same subscription from the exchange's side. Alternative: a split screen. Rejected: too dense for a recording at 1080p.
+### D1. Three views in one page, switched by tabs
+"Customer", "Operations (behind the scenes)" and "Integration". The video follows the same order: the customer story, the same subscription from the exchange's side, then how to build it. Alternative: a split screen. Rejected: too dense for a recording at 1080p.
 
 ### D2. The simulated ledger drives the customer view; the chain drives the state
 `ledger.ts` holds the customer's USDC balance (seeded at 1,000 simulated USDC) and positions `{ id, amount, batchRef?, state }`. A position's state is derived from the real batch (`useBatch`) once linked: `pending → dispatched → finalized+claimed`. The ledger never invents on-chain state.
@@ -40,6 +40,9 @@ No schema change. The existing run file's `sentBy: "user"` is displayed as "Exch
 
 ### D8. Exchange visual identity
 Dark header, dense numeric typography and green/red accents, as is common for exchanges. Desktop-first layout, since the video is recorded on desktop.
+
+### D9. Integration snippets match the SDK, not the demo's browser code
+The demo signs from the browser with React hooks. A real exchange would run `@zama-fhe/sdk` in Node with `node()` relayer transport, and send `prepare*` calls through its custody pipeline (the SDK's wallet & exchange tutorial points custodians to the Node backend and offline-signing guides). The snippets show that path, typechecked against 3.9.2. The UI says that the demo uses the browser equivalent.
 
 ## Risks / Trade-offs
 

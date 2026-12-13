@@ -11,19 +11,21 @@ The wallet framing put the user in front of every signature and every encrypted 
 - **Explainer**: a "How Confidential Vaults work" section, with a four-step diagram (Subscribe → Batch → Vault → Shares) and a short table of what is public and what is not.
 - **Customer flow**: Subscribe (amount, confirm) → "Pending batch" → "Active". No wallet vocabulary in the customer view.
 - **Custody operations ("Behind the scenes")**: the exchange's operations view. One **omnibus** custody address signs every on-chain step. In the demo, MetaMask stands in for the exchange's custody signer (MPC/HSM in production), and the UI says so. The view shows four moments only (Prefund, Subscribe, Settle, Deliver & reconcile). For each moment it has a three-column table: **who signs**, **who can read**, **what is public**. The full per-handle ACL detail from `add-vault-deposit-flow` stays available one click away, for engineers only.
+- **Integration tab**: an architecture diagram (exchange-built vs Zama-provided vs on-chain), the SDK 3.9.2 core calls behind each moment (`prepare*` methods for a custody pipeline), and a production checklist. This is where the exchange's engineers see how they would build it.
 - **Honest caveats in the UI**: per-customer privacy is in the exchange's internal ledger, not on-chain. The batch total is decrypted publicly, so privacy also depends on sharing the batch with other depositors.
 - The recorded Sepolia run from `add-vault-deposit-flow` is reused: the steps were signed by the author's account, which is now presented as the exchange's omnibus custody address.
 
 Out of scope:
 - A customer connecting their own Web3 wallet (self-custody model).
 - Per-customer segregated on-chain addresses.
-- Delegated decryption to a reporting or compliance service (mentioned in the explainer as an option only once verified in SDK 3.9.2; not built).
+- Delegated decryption to a reporting or compliance service: verified in SDK 3.9.2 (`sdk.delegations.delegateDecryption`) and shown in the Integration checklist, not built.
 - Redemption, vault groups, real yield, a backend or a real ledger.
 
 ## Capabilities
 
 ### New Capabilities
 - `exchange-earn`: the customer-facing exchange experience — account, Earn catalogue, explainer, and the subscribe flow with its states.
+- `integration-guide`: the Integration tab — architecture, SDK calls per moment, and production checklist.
 - `custody-operations`: the exchange's operations view — omnibus custody signer, the four moments, the simplified access table, the drill-down to full ACL detail, and the stated caveats.
 
 ### Modified Capabilities
