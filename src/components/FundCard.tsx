@@ -89,8 +89,8 @@ export function FundCard({ details, account, canWrite, recorder }: Props) {
     <section className="card stack">
       <div className="row">
         <div>
-          <p className="eyebrow">Step 1 · Get test stablecoins</p>
-          <h3>Fund your wallet</h3>
+          <p className="eyebrow">SEPOLIA SETUP</p>
+          <h3>Get test USDC</h3>
         </div>
         <button className="btn btn-sm btn-primary" disabled={!canWrite || fund.isPending || !underlying.data} onClick={() => fund.mutate()}>
           {fund.isPending ? (shield.isPending ? "Shielding…" : "Minting…") : `Get ${MINT_AMOUNT} ${underlying.data?.symbol ?? ""}`}
@@ -103,8 +103,7 @@ export function FundCard({ details, account, canWrite, recorder }: Props) {
           : "—"}
       </p>
       <p className="note">
-        Testnet only: mints mock {underlying.data?.symbol ?? "USDC"}, then shields it into {details.asset.symbol}.
-        Shielding is a public ERC-20 transfer, so this amount is visible on-chain. Privacy starts after it.
+        Sepolia test setup: mint mock {underlying.data?.symbol ?? "USDC"}, then shield it into {details.asset.symbol}. The initial ERC-20 transfer is public and visible on-chain. Confidential balances begin after shielding.
       </p>
       {fund.isSuccess && <p className="success">Done. Your {details.asset.symbol} balance is now encrypted.</p>}
       {fund.error && <p className="error">{describeError(fund.error, "Funding failed")}</p>}
