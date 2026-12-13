@@ -14,10 +14,10 @@ export function AccessCard({ step, run, open = false }: { step: Step; run: RunFi
   const info = CATALOGUE[step.kind];
   const sender =
     step.sentBy === "keeper"
-      ? `Keeper ${short(step.from ?? "")} (not you)`
+      ? `Zama keeper ${short(step.from ?? "")} (not the exchange)`
       : step.onChain
-        ? `You (${short(run.account)})`
-        : `You, off-chain`;
+        ? `Exchange custody (${short(run.account)})`
+        : `Exchange custody, off-chain`;
 
   return (
     <article className="card access">
@@ -41,7 +41,7 @@ export function AccessCard({ step, run, open = false }: { step: Step; run: RunFi
         </dd>
         {step.revealed && (
           <>
-            <dt>Revealed to you</dt>
+            <dt>Read by the exchange</dt>
             <dd>
               {step.revealed.value} {step.revealed.symbol}
             </dd>
@@ -52,7 +52,7 @@ export function AccessCard({ step, run, open = false }: { step: Step; run: RunFi
         ))}
       </dl>
       <details open={open}>
-        <summary>For engineers: call, access and decryption</summary>
+        <summary>Engineering detail: call, ACL and decryption</summary>
         <dl className="who">
           <dt>Who may send</dt>
           <dd>{info.sender}</dd>
@@ -85,6 +85,14 @@ export function AccessCard({ step, run, open = false }: { step: Step; run: RunFi
       </details>
     </article>
   );
+}
+
+/** Labels in recorded runs are written to the signer ("Your …"); show them from the exchange's side. */
+function asExchange(label: string): string {
+  return label
+    .replace(/^The amount you just joined with$/, "Amount joined by the omnibus")
+    .replace(/^Shares sent to you by this claim$/, "Shares delivered by this claim")
+    .replace(/^Your /, "Omnibus ");
 }
 
 function PublicRow({ label, value }: { label: string; value: string }) {
@@ -123,14 +131,14 @@ function HandleTable({ step, run, index, expected }: { step: Step; run: RunFile;
     ? expected.map((e) => {
         const address = subjectAddress(e.subject, run);
         const check = address ? checks.find((c) => same(c.subject, address)) : undefined;
-        return { label: e.subject === "you" ? "You" : (check?.subjectLabel ?? e.subject), expected: e, onChain: check?.allowed };
+        return { label: e.subject === "you" ? "Exchange (omnibus)" : (check?.subjectLabel ?? e.subject), expected: e, onChain: check?.allowed };
       })
     : checks.map((c) => ({ label: c.subjectLabel, onChain: c.allowed }));
 
   return (
     <div>
       <p className="small" style={{ margin: "10px 0 0" }}>
-        <b>{handle.label}</b> <span className="mono muted">{short(handle.handle)}</span>
+        <b>{asExchange(handle.label)}</b> <span className="mono muted">{short(handle.handle)}</span>
       </p>
       <table>
         <thead>

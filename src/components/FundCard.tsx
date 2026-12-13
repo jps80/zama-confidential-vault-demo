@@ -73,12 +73,12 @@ export function FundCard({ details, account, canWrite, recorder }: Props) {
       }
       const handle = await balanceHandle(client!, details.asset.address, account);
       const acl = await checkAcl(client!, handle, [
-        { address: account, label: "You" },
+        { address: account, label: "Exchange (omnibus)" },
         { address: details.asset.address, label: `${details.asset.symbol} contract` },
       ]);
       await recorder.recordTx("shield", result.txHash, {
         publicValues: [{ label: "Shielded amount (public: it is an ERC-20 transfer)", value: `${MINT_AMOUNT} ${u.symbol}` }],
-        handles: [{ label: `Your ${details.asset.symbol} balance`, handle, contract: details.asset.address }],
+        handles: [{ label: `Omnibus ${details.asset.symbol} balance`, handle, contract: details.asset.address }],
         acl,
       });
       await publicBalance.refetch();
@@ -89,24 +89,24 @@ export function FundCard({ details, account, canWrite, recorder }: Props) {
     <section className="card stack">
       <div className="row">
         <div>
-          <p className="eyebrow">Step 1 · Get test stablecoins</p>
-          <h3>Fund your wallet</h3>
+          <p className="eyebrow">Prefund · treasury</p>
+          <h3>Shield liquidity into the omnibus</h3>
         </div>
         <button className="btn btn-sm btn-primary" disabled={!canWrite || fund.isPending || !underlying.data} onClick={() => fund.mutate()}>
           {fund.isPending ? (shield.isPending ? "Shielding…" : "Minting…") : `Get ${MINT_AMOUNT} ${underlying.data?.symbol ?? ""}`}
         </button>
       </div>
       <p className="muted small">
-        Public balance:{" "}
+        Omnibus public balance:{" "}
         {publicBalance.data !== undefined && underlying.data
           ? `${formatUnits(publicBalance.data, underlying.data.decimals)} ${underlying.data.symbol}`
           : "—"}
       </p>
       <p className="note">
-        Testnet only: mints mock {underlying.data?.symbol ?? "USDC"}, then shields it into {details.asset.symbol}.
+        Testnet: mints mock {underlying.data?.symbol ?? "USDC"} (production: treasury USDC), then shields it into {details.asset.symbol}.
         Shielding is a public ERC-20 transfer, so this amount is visible on-chain. Privacy starts after it.
       </p>
-      {fund.isSuccess && <p className="success">Done. Your {details.asset.symbol} balance is now encrypted.</p>}
+      {fund.isSuccess && <p className="success">Done. The omnibus {details.asset.symbol} balance is now encrypted.</p>}
       {fund.error && <p className="error">{describeError(fund.error, "Funding failed")}</p>}
     </section>
   );

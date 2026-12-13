@@ -1,90 +1,98 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
-import { BalanceRow } from "@/components/BalanceRow";
-import { BatchList } from "@/components/BatchList";
-import { ConnectBar, useCanWrite } from "@/components/ConnectBar";
-import { DepositCard } from "@/components/DepositCard";
-import { FundCard } from "@/components/FundCard";
-import { RunPanel } from "@/components/RunPanel";
-import { VaultHeader } from "@/components/VaultHeader";
-import { DEPOSIT_BATCHER, REDEEM_BATCHER } from "@/lib/config";
+import { useEffect, useMemo, useState } from "react";
+import { EarnView } from "@/components/customer/EarnView";
+import { IntegrationView } from "@/components/integration/IntegrationView";
+import { OpsView } from "@/components/ops/OpsView";
+import { useCanWrite } from "@/components/ConnectBar";
+import { DEPOSIT_BATCHER, REDEEM_BATCHER, short } from "@/lib/config";
+import { CUSTOMER } from "@/lib/ledger";
 import { useRecorder } from "@/lib/recorder";
-import type { Step } from "@/lib/run";
+import type { RunFile } from "@/lib/run";
 import { useVaultDetails } from "@/lib/vault-details";
+import recorded from "../../data/run-2026-12-13.json";
+
+const RECORDED_RUN = recorded as unknown as RunFile;
+
+type Tab = "customer" | "operations" | "integration";
+const TABS: { id: Tab; label: string; hint: string }[] = [
+  { id: "customer", label: "Customer app", hint: "What Norvane's customer sees" },
+  { id: "operations", label: "Operations", hint: "Behind the scenes: custody and batches" },
+  { id: "integration", label: "Integration", hint: "How the exchange builds it" },
+];
 
 export default function Home() {
+  const [tab, setTab] = useState<Tab>("customer");
   const { details, error } = useVaultDetails();
   const { canWrite, account } = useCanWrite();
   const recorder = useRecorder(details);
-  const { recordOffChain } = recorder;
 
-  // One permit for every contract the app decrypts from: tokens and batchers.
+  // Deep link: #operations / #integration, handy when recording the video.
+  useEffect(() => {
+    const sync = () => {
+      const fromHash = window.location.hash.slice(1) as Tab;
+      if (TABS.some((t) => t.id === fromHash)) setTab(fromHash);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const select = (t: Tab) => {
+    setTab(t);
+    history.replaceState(null, "", `#${t}`);
+  };
+
+  // One permit covers every contract the exchange decrypts from: tokens and batchers.
   const permitContracts = useMemo(
     () => (details ? [details.asset.address, details.share.address, DEPOSIT_BATCHER, REDEEM_BATCHER] : []),
     [details],
   );
 
-  const onPermitSigned = useCallback(() => recordOffChain("permit"), [recordOffChain]);
-  const onRevealed = useCallback(
-    (kind: Extract<Step["kind"], "reveal-asset" | "reveal-share">, value: string) => {
-      if (!details) return;
-      const token = kind === "reveal-asset" ? details.asset : details.share;
-      recordOffChain(kind, { revealed: { label: `Your ${token.symbol} balance`, value, symbol: token.symbol } });
-    },
-    [details, recordOffChain],
-  );
-
   return (
-    <main className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo" aria-hidden>Q</span>
-          <span>Quillow Wallet</span>
-          <span className="mode-tag">Sepolia · live</span>
+    <>
+      <header className="xheader">
+        <div className="xbrand">
+          <span className="xlogo" aria-hidden>N</span>
+          <span>Norvane</span>
         </div>
-        <ConnectBar />
+        <nav className="xnav" aria-label="Exchange">
+          <span>Markets</span>
+          <span>Trade</span>
+          <span className="active">Earn</span>
+          <span>Assets</span>
+        </nav>
+        <div className="xright">
+          <span className="net">Sepolia testnet</span>
+          <span className="user">{CUSTOMER.name}</span>
+        </div>
       </header>
-      <div className="layout">
-        <section className="phone">
-          <VaultHeader details={details} error={error} />
-          {details && account && (
-            <>
-              <section className="card stack">
-                <BalanceRow
-                  label="Spendable (confidential)"
-                  token={details.asset}
-                  account={account}
-                  permitContracts={permitContracts}
-                  revealKind="reveal-asset"
-                  onPermitSigned={onPermitSigned}
-                  onRevealed={onRevealed}
-                />
-                <BalanceRow
-                  label="Earning (vault shares)"
-                  token={details.share}
-                  account={account}
-                  permitContracts={permitContracts}
-                  revealKind="reveal-share"
-                  onPermitSigned={onPermitSigned}
-                  onRevealed={onRevealed}
-                />
-              </section>
-              <FundCard details={details} account={account} canWrite={canWrite} recorder={recorder} />
-              <DepositCard details={details} account={account} canWrite={canWrite} permitContracts={permitContracts} recorder={recorder} />
-              <BatchList details={details} account={account} canWrite={canWrite} permitContracts={permitContracts} recorder={recorder} />
-            </>
-          )}
-          {!account && <section className="card muted">Connect your wallet to fund, deposit and follow your batch.</section>}
-        </section>
-        <aside className="rail">
-          <RunPanel account={account} />
-        </aside>
+
+      <div className="viewbar" role="tablist" aria-label="Demo views">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => select(t.id)}>
+            <b>{t.label}</b>
+            <span>{t.hint}</span>
+          </button>
+        ))}
+        <span className="viewbar-signer">
+          Custody signer: {account ? <span className="mono">{short(account)}</span> : "offline"}
+          {account && !canWrite && " (wrong network)"}
+        </span>
       </div>
-      <p className="footer">
-        Quillow Wallet is fictional. Testnet only: no real funds, no real yield. Zama SDK 3.9.2 ·{" "}
-        {process.env.NEXT_PUBLIC_COMMIT_SHA?.slice(0, 7) || "local"}
-      </p>
-    </main>
+
+      <main className="shell">
+        {tab === "customer" && (
+          <EarnView details={details} detailsError={error} custody={account} custodyReady={canWrite} permitContracts={permitContracts} recorder={recorder} />
+        )}
+        {tab === "operations" && (
+          <OpsView details={details} custody={account} custodyReady={canWrite} permitContracts={permitContracts} recorder={recorder} recordedRun={RECORDED_RUN} />
+        )}
+        {tab === "integration" && <IntegrationView recordedRun={RECORDED_RUN} />}
+        <p className="footer">
+          Norvane Exchange is fictional; customer balances are simulated. On-chain steps are real Sepolia transactions.
+          Zama SDK 3.9.2 · {process.env.NEXT_PUBLIC_COMMIT_SHA?.slice(0, 7) || "local"}
+        </p>
+      </main>
+    </>
   );
 }

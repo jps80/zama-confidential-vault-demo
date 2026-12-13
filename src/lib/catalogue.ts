@@ -32,23 +32,23 @@ export interface StepInfo {
 export const CATALOGUE: Record<StepKind, StepInfo> = {
   mint: {
     title: "Mint test stablecoins",
-    plain: "You got 100 test USDC. This is a normal public token: anyone can see the amount.",
-    sender: "You",
-    call: "underlying.mint(you, amount): a public mock ERC-20 on Sepolia",
+    plain: "Treasury minted 100 test USDC to the omnibus address. A normal public token: anyone can see the amount.",
+    sender: "Exchange custody",
+    call: "underlying.mint(omnibus, amount): a public mock ERC-20 on Sepolia",
     sdk: "wagmi writeContract",
     decryption: "Nothing is encrypted yet. The amount is public in the transaction.",
   },
   shield: {
     title: "Shield into the confidential token",
-    plain: "You turned public USDC into confidential USDC. From now on, only you can read your balance.",
-    sender: "You",
-    call: "underlying.approve + cAsset.wrap(you, amount): ERC7984ERC20Wrapper",
+    plain: "Custody turned public USDC into confidential USDC. From now on, only the exchange can read the omnibus balance.",
+    sender: "Exchange custody",
+    call: "underlying.approve + cAsset.wrap(omnibus, amount): ERC7984ERC20Wrapper",
     sdk: "useShield",
     decryption:
-      "Your new encrypted balance can be decrypted by you only, with a signed permit. The shielded amount itself was a public ERC-20 transfer.",
+      "The encrypted omnibus balance can be decrypted by the exchange only, with a permit signed by its custody key. The shielded amount itself was a public ERC-20 transfer.",
     expected: [
       [
-        { subject: "you", allowed: true, grant: "FHE.allow(balance, you) in ERC7984._update" },
+        { subject: "you", allowed: true, grant: "FHE.allow(balance, omnibus) in ERC7984._update" },
         { subject: "asset", allowed: true, grant: "FHE.allowThis(balance) in ERC7984._update" },
         { subject: "public", allowed: false, grant: "never made publicly decryptable" },
       ],
@@ -56,39 +56,39 @@ export const CATALOGUE: Record<StepKind, StepInfo> = {
   },
   permit: {
     title: "Sign a decryption permit",
-    plain: "You signed a message (not a transaction) that lets your browser ask for your own values.",
-    sender: "You, off-chain: EIP-712 signature, no gas",
+    plain: "Custody signed a message (not a transaction) that lets the exchange's backend ask for its own values.",
+    sender: "Exchange custody, off-chain: EIP-712 signature, no gas",
     call: "No contract call. The permit names the contracts (tokens and batchers), the chain, and a 30-day validity.",
     sdk: "useGrantPermit",
     decryption:
-      "The permit only lets the relayer accept requests from you, for values you are already allowed on in the ACL. It grants no new access.",
+      "The permit only lets the relayer accept requests from the omnibus address, for values it is already allowed on in the ACL. It grants no new access.",
   },
   "reveal-asset": {
-    title: "Reveal your confidential balance",
-    plain: "Your browser decrypted your balance. Nobody else saw it.",
-    sender: "You, off-chain",
-    call: "Read cAsset.confidentialBalanceOf(you) → handle; relayer → Zama KMS user decryption",
+    title: "Reconcile: read the omnibus cUSDC balance",
+    plain: "The exchange decrypted its omnibus balance. Nobody else saw it.",
+    sender: "Exchange, off-chain",
+    call: "Read cAsset.confidentialBalanceOf(omnibus) → handle; relayer → Zama KMS user decryption",
     sdk: "useConfidentialBalance",
     decryption:
-      "The KMS nodes check on-chain that you are allowed on the handle, then re-encrypt the value to a key that lives only in your browser. The relayer and each KMS node see only ciphertext. No transaction.",
+      "The KMS nodes check on-chain that the omnibus address is allowed on the handle, then re-encrypt the value to a key held only by the exchange. The relayer and each KMS node see only ciphertext. No transaction.",
   },
   deposit: {
-    title: "Deposit into the batch",
-    plain: "You sent an encrypted amount to the vault's batch. Only you can read it; the vault contract can only add it up.",
-    sender: "You",
+    title: "Join the vault batch",
+    plain: "Custody sent an encrypted amount to the vault's batch. Only the exchange can read it; the vault contract can only add it up.",
+    sender: "Exchange custody",
     call: "cAsset.confidentialTransferAndCall(batcher, encryptedAmount, inputProof) → batcher.onConfidentialTransferReceived → _join",
     sdk: "useDeposit",
     decryption:
-      "The amount was encrypted in your browser; its input proof binds it to you and to the token contract. You can decrypt your deposit; the batcher can compute with it but cannot read it; nobody can decrypt the batch total yet.",
+      "The amount was encrypted before leaving the exchange; its input proof binds it to the omnibus address and the token contract. The exchange can decrypt its deposit; the batcher can compute with it but cannot read it; nobody can decrypt the batch total yet.",
     expected: [
       [
-        { subject: "you", allowed: true, grant: "FHE.allow(joinedAmount, you) in _join" },
+        { subject: "you", allowed: true, grant: "FHE.allow(joinedAmount, omnibus) in _join" },
         { subject: "batcher", allowed: true, grant: "FHE.allowThis(joinedAmount) in _join" },
         { subject: "public", allowed: false, grant: "not publicly decryptable" },
       ],
       [
-        { subject: "you", allowed: true, grant: "FHE.allow(deposits[batch][you], you) in _join" },
-        { subject: "batcher", allowed: true, grant: "FHE.allowThis(deposits[batch][you]) in _join" },
+        { subject: "you", allowed: true, grant: "FHE.allow(deposits[batch][omnibus], omnibus) in _join" },
+        { subject: "batcher", allowed: true, grant: "FHE.allowThis(deposits[batch][omnibus]) in _join" },
         { subject: "public", allowed: false, grant: "not publicly decryptable" },
       ],
       [
@@ -100,7 +100,7 @@ export const CATALOGUE: Record<StepKind, StepInfo> = {
     sourceOnly: ["FHE.allowTransient(amount, batcher) by the token during confidentialTransferAndCall: valid for that transaction only"],
   },
   dispatch: {
-    title: "Batch sent to the vault",
+    title: "Batch closed and sent",
     plain: "The batch closed. Its total (and only its total) was marked for public decryption so it can be paid into the vault.",
     sender: "The keeper, or anyone: dispatchBatch() is permissionless",
     call: "batcher.dispatchBatch() → cAsset.unwrap(batcher, batcher, totalDeposits)",
@@ -132,11 +132,11 @@ export const CATALOGUE: Record<StepKind, StepInfo> = {
   },
   claim: {
     title: "Shares delivered",
-    plain: "Your vault shares arrived as a confidential token. Only you can read how many.",
-    sender: "The keeper, or anyone: claim(batchId, you) is permissionless, and only ever pays you",
-    call: "batcher.claim(batchId, you) → shares = deposit × rate (computed encrypted) → cShare.confidentialTransfer(you, shares)",
+    plain: "The vault shares arrived at the omnibus address as a confidential token. Only the exchange can read how many.",
+    sender: "The keeper, or anyone: claim(batchId, omnibus) is permissionless, and only ever pays the omnibus address",
+    call: "batcher.claim(batchId, omnibus) → shares = deposit × rate (computed encrypted) → cShare.confidentialTransfer(omnibus, shares)",
     sdk: "useClaim (fallback)",
-    decryption: "You can decrypt your shares and new balance. The keeper who sent the claim cannot.",
+    decryption: "The exchange can decrypt the shares and its new balance. The keeper who sent the claim cannot.",
     expected: [
       [
         { subject: "you", allowed: true, grant: "FHE.allow(transferred, to) in ERC7984._update" },
@@ -144,7 +144,7 @@ export const CATALOGUE: Record<StepKind, StepInfo> = {
         { subject: "public", allowed: false, grant: "not publicly decryptable" },
       ],
       [
-        { subject: "you", allowed: true, grant: "FHE.allow(balance, you) in ERC7984._update" },
+        { subject: "you", allowed: true, grant: "FHE.allow(balance, omnibus) in ERC7984._update" },
         { subject: "share", allowed: true, grant: "FHE.allowThis(balance) in ERC7984._update" },
         { subject: "public", allowed: false, grant: "not publicly decryptable" },
       ],
@@ -153,18 +153,18 @@ export const CATALOGUE: Record<StepKind, StepInfo> = {
   },
   quit: {
     title: "Deposit taken back",
-    plain: "You left the batch before it was sent, and your confidential USDC came back.",
-    sender: "You",
-    call: "batcher.quit(batchId) → cAsset.confidentialTransfer(you, deposit)",
+    plain: "Custody left the batch before it was sent, and the confidential USDC came back.",
+    sender: "Exchange custody",
+    call: "batcher.quit(batchId) → cAsset.confidentialTransfer(omnibus, deposit)",
     sdk: "useQuit",
-    decryption: "Only you can decrypt the amount returned.",
+    decryption: "Only the exchange can decrypt the amount returned.",
   },
   "reveal-share": {
-    title: "Reveal your vault shares",
-    plain: "Your browser decrypted your share balance. Nobody else saw it.",
-    sender: "You, off-chain",
-    call: "Read cShare.confidentialBalanceOf(you) → handle; relayer → Zama KMS user decryption",
+    title: "Reconcile: read the omnibus share balance",
+    plain: "The exchange decrypted its share balance, to allocate shares to customers in its ledger. Nobody else saw it.",
+    sender: "Exchange, off-chain",
+    call: "Read cShare.confidentialBalanceOf(omnibus) → handle; relayer → Zama KMS user decryption",
     sdk: "useConfidentialBalance",
-    decryption: "Same as any balance: permit, relayer, KMS re-encryption to your browser key. No transaction.",
+    decryption: "Same as any balance: permit, relayer, KMS re-encryption to the exchange's key. No transaction.",
   },
 };

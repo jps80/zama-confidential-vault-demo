@@ -1,18 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useDecryptValues, useHasPermit } from "@zama-fhe/react-sdk";
-import { useBatch, useClaim, useDispatch, useFinalize, useQuit } from "@zama-fhe/react-sdk/vaults";
+import { useClaim, useDispatch, useFinalize, useQuit } from "@zama-fhe/react-sdk/vaults";
 import type { TransactionResult } from "@zama-fhe/sdk";
 import type { Batch } from "@zama-fhe/sdk/vaults";
-import { useQuery } from "@tanstack/react-query";
 import { formatUnits, type Address, type PublicClient } from "viem";
 import { describeError } from "@/lib/errors";
 import { batchKey, useBatches, type StoredBatch } from "@/lib/batches";
 import { discoverBatchSteps } from "@/lib/keeper";
 import type { useRecorder } from "@/lib/recorder";
 import type { Step } from "@/lib/run";
-import { BATCHER_ABI, type VaultDetails } from "@/lib/vault-details";
+import { useBatchProgress } from "@/lib/progress";
+import type { VaultDetails } from "@/lib/vault-details";
 
 // A keeper normally settles a dispatched batch. After this long, offer to settle it ourselves.
 const FINALIZE_AFTER_SECONDS = 15 * 60;
@@ -31,11 +30,11 @@ export function BatchList(props: Props) {
   return (
     <section className="card stack">
       <div>
-        <p className="eyebrow">Step 3 · Wait for the batch</p>
-        <h3>Your deposits</h3>
+        <p className="eyebrow">Batch tracker</p>
+        <h3>Omnibus batches</h3>
       </div>
       {batches.length === 0 ? (
-        <p className="muted small">Nothing yet. Deposits appear here as soon as they are queued.</p>
+        <p className="muted small">No batch joined yet. Each customer subscription joins the open batch from the omnibus address.</p>
       ) : (
         batches.map((batch) => <BatchRow key={batchKey(batch)} batch={batch} {...props} />)
       )}
@@ -43,34 +42,13 @@ export function BatchList(props: Props) {
   );
 }
 
-const STAGES = ["Queued", "Sent to the vault", "Settled", "Shares in your wallet"] as const;
+const STAGES = ["Queued", "Sent to the vault", "Settled", "Shares delivered"] as const;
 
 function BatchRow({ batch, details, account, canWrite, permitContracts, recorder }: Props & { batch: StoredBatch }) {
   const client = recorder.client as PublicClient | undefined;
   const now = useWallClock();
-  const { data, error, dataUpdatedAt, refetch } = useBatch(batch, { account });
-  const remaining = useRemainingDeposit(batch, data?.deposit, permitContracts);
-  // A keeper claim pays out without the app. Its Claimed event is the reliable signal: the
-  // decrypted deposit can lag behind, and offering "claim" then sends a redundant transaction
-  // (it happened in the recorded run).
-  const claimed = useQuery({
-    queryKey: ["claimed", batchKey(batch), account],
-    queryFn: async () =>
-      (
-        await client!.getContractEvents({
-          address: batch.batcher,
-          abi: BATCHER_ABI,
-          eventName: "Claimed",
-          args: { batchId: batch.batchId, account },
-          fromBlock: BigInt(batch.joinedBlock || "0"),
-        })
-      ).length > 0,
-    enabled: Boolean(client) && data?.state === "finalized",
-    refetchInterval: (q) => (q.state.data ? false : 15_000),
-  });
-  const paidOut =
-    (data?.state === "finalized" && claimed.data === true) ||
-    (remaining === 0n && (data?.state === "finalized" || data?.state === "canceled"));
+  const { read, remaining, paidOut, claimPending } = useBatchProgress(batch, account, permitContracts);
+  const { data, error, dataUpdatedAt, refetch } = read;
 
   // Record txs sent by the keeper (or anyone) whenever the batch moves on. recordTx dedupes.
   const seen = useRef<string>("");
@@ -106,7 +84,7 @@ function BatchRow({ batch, details, account, canWrite, permitContracts, recorder
   // Chain time: the read's block time plus wall time since the read, so a skewed clock does not matter.
   const chainNow = Number(data.observedAt) + Math.max(0, now - Math.floor(dataUpdatedAt / 1000));
   const stage = paidOut ? 4 : data.state === "finalized" ? 2 : data.state === "dispatched" ? 1 : 0;
-  const { label, action } = describe(data, chainNow, paidOut, details, claimed.isPending);
+  const { label, action } = describe(data, chainNow, paidOut, details, claimPending);
 
   const run = (what: NonNullable<typeof action>["kind"]) => {
     if (what === "dispatch") dispatch.mutate({ chainId: batch.chainId, batcher: batch.batcher });
@@ -121,7 +99,7 @@ function BatchRow({ batch, details, account, canWrite, permitContracts, recorder
         <b>Batch #{batch.batchId.toString()}</b>
         {remaining !== undefined && !paidOut && (
           <span className="muted small">
-            Your deposit: {formatUnits(remaining, details.asset.decimals)} {details.asset.symbol}
+            Omnibus deposit: {formatUnits(remaining, details.asset.decimals)} {details.asset.symbol}
           </span>
         )}
       </div>
@@ -141,7 +119,7 @@ function BatchRow({ batch, details, account, canWrite, permitContracts, recorder
       )}
       {action?.fallback && (
         <p className="muted small">
-          Normally the keeper does this. Anyone may send it, so you can push the batch yourself if it is late.
+          Normally Zama's keeper does this. The call is permissionless, so operations can push a late batch from custody.
         </p>
       )}
       {actionError && <p className="error">{describeError(actionError, "Transaction failed")}</p>}
@@ -174,9 +152,9 @@ function describe(batch: Batch, now: number, paidOut: boolean, details: VaultDet
     }
     case "finalized": {
       const rate = Number(batch.exchangeRate.rate) / 10 ** batch.exchangeRate.decimals;
-      if (paidOut) return { label: `Done. Your ${details.share.symbol} shares are in your wallet. Reveal them below.` };
+      if (paidOut) return { label: `Done. ${details.share.symbol} shares delivered to the omnibus address.` };
       if (batch.actions.includes("claim") && claimPending) return { label: "Settled. Checking whether the keeper already delivered your shares…" };
-      return { label: `Settled at ${rate} ${details.share.symbol} per ${details.asset.symbol}. Waiting for the keeper to deliver your shares.`, action: offer("claim", "Claim my shares now", true) };
+      return { label: `Settled at ${rate} ${details.share.symbol} per ${details.asset.symbol}. Waiting for the keeper to deliver the shares.`, action: offer("claim", "Claim shares now", true) };
     }
     case "canceled":
       if (paidOut) return { label: "Canceled, and your deposit was returned." };
@@ -184,16 +162,6 @@ function describe(batch: Batch, now: number, paidOut: boolean, details: VaultDet
     default:
       return batch satisfies never;
   }
-}
-
-/** Your remaining deposit in the batch, decrypted under an existing permit (never prompts). */
-function useRemainingDeposit(batch: StoredBatch, deposit: `0x${string}` | null | undefined, permitContracts: Address[]) {
-  const { data: hasPermit } = useHasPermit({ contractAddresses: permitContracts });
-  const { data } = useDecryptValues(deposit ? [{ encryptedValue: deposit, contractAddress: batch.batcher }] : [], {
-    enabled: hasPermit === true && Boolean(deposit),
-  });
-  const value = deposit ? data?.[deposit] : undefined;
-  return typeof value === "bigint" ? value : undefined;
 }
 
 function useWallClock() {

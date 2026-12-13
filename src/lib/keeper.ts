@@ -61,7 +61,7 @@ export async function discoverBatchSteps(
   ]);
   const batchId = batch.batchId.toString();
   const batcherSubject = { address: batch.batcher, label: "Deposit batcher" };
-  const you = { address: account, label: "You" };
+  const you = { address: account, label: "Exchange (omnibus)" };
 
   for (const log of dispatched) {
     // At dispatch the batch total goes to the wrapper's unwrap, which makes it publicly decryptable.
@@ -121,8 +121,8 @@ export async function discoverBatchSteps(
   for (const log of claimed) {
     const shareHandle = await balanceHandle(client, details.share.address, account);
     const handles = [
-      { label: "Shares sent to you by this claim", handle: log.args.amount as Hex, contract: details.share.address },
-      { label: `Your ${details.share.symbol} balance`, handle: shareHandle, contract: details.share.address },
+      { label: "Shares delivered by this claim", handle: log.args.amount as Hex, contract: details.share.address },
+      { label: `Omnibus ${details.share.symbol} balance`, handle: shareHandle, contract: details.share.address },
     ];
     const acl = (
       await Promise.all(

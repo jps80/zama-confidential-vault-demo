@@ -6,8 +6,8 @@ Reviewers and partner stakeholders must be able to follow the deposit without a 
 
 ## What Changes
 
-- A `/demo` route that loads the committed `run.json` recorded by `add-vault-deposit-flow`.
-- Step-by-step playback (next / previous / autoplay) reusing the same screens and access cards as the live app, in a "replay" state.
+- A demo mode that loads the committed recorded run (`data/run-*.json`) with no wallet.
+- Step-by-step playback (next / previous) inside the Norvane Exchange UI from `reframe-as-exchange-earn`: the customer view moves through Subscribe → Pending batch → Active, and the Operations view highlights the matching moment, with its real transactions.
 - Each on-chain step links to its Sepolia transaction; waiting periods are shown with their real recorded duration.
 - Public hosting on Vercel, with the demo reachable from the landing page.
 
@@ -23,4 +23,4 @@ Out of scope: editing or re-recording runs from the hosted app; showing live cha
 
 ## Impact
 
-New route and a committed `public/run.json`. No new dependencies. Depends on `add-vault-deposit-flow` (run file format, access cards).
+New route and a committed `public/run.json`. No new dependencies. Depends on the archived `add-vault-deposit-flow` (run file format) and on `reframe-as-exchange-earn` (exchange UI, four moments).

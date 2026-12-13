@@ -1,0 +1,43 @@
+"use client";
+
+// After a confidential join is mined: store the batch, and record the step with the handles
+// it created and their on-chain ACL. Shared by the customer subscribe flow and operations.
+import type { JoinOutcome } from "@zama-fhe/sdk/vaults";
+import { parseEventLogs, type Address, type PublicClient } from "viem";
+import { checkAcl } from "@/lib/acl";
+import { addBatch } from "@/lib/batches";
+import { depositHandle, totalDepositsHandle } from "@/lib/handles";
+import type { useRecorder } from "@/lib/recorder";
+import { BATCHER_ABI } from "@/lib/vault-details";
+
+export async function recordJoin(
+  client: PublicClient,
+  recorder: ReturnType<typeof useRecorder>,
+  account: Address,
+  { batches: [joined], txHashes }: JoinOutcome,
+) {
+  const txHash = txHashes[txHashes.length - 1];
+  if (!joined || !txHash) throw new Error("The join returned no batch");
+  const receipt = await client.waitForTransactionReceipt({ hash: txHash });
+  addBatch(account, { ...joined, direction: "deposit", joinedBlock: receipt.blockNumber.toString() });
+
+  const event = parseEventLogs({ abi: BATCHER_ABI, logs: receipt.logs, eventName: "Joined" }).find(
+    (log) => log.args.batchId === joined.batchId,
+  );
+  const [mine, total] = await Promise.all([
+    depositHandle(client, joined.batcher, joined.batchId, account),
+    totalDepositsHandle(client, joined.batcher, joined.batchId),
+  ]);
+  const subjects = [
+    { address: account, label: "Exchange (omnibus)" },
+    { address: joined.batcher, label: "Deposit batcher" },
+  ];
+  const handles = [
+    ...(event ? [{ label: "Amount joined by the omnibus", handle: event.args.amount, contract: joined.batcher }] : []),
+    { label: `Omnibus deposit in batch #${joined.batchId}`, handle: mine, contract: joined.batcher },
+    { label: `Batch #${joined.batchId} total (all depositors)`, handle: total, contract: joined.batcher },
+  ];
+  const acl = (await Promise.all(handles.map((h) => checkAcl(client, h.handle, subjects)))).flat();
+  await recorder.recordTx("deposit", txHash, { batchId: joined.batchId.toString(), handles, acl });
+  return { batch: joined, blockNumber: receipt.blockNumber, txHash };
+}

@@ -13,11 +13,11 @@ Demo mode SHALL render only data from the committed run file recorded on Sepolia
 - **THEN** the first recorded step is shown with no connection prompt
 
 ### Requirement: Step-by-step navigation
-Demo mode SHALL let the visitor move forward and back one step at a time, and SHALL show, for each step, the same access card as the live app.
+Demo mode SHALL let the visitor move forward and back one step at a time, inside the exchange UI, showing for each step the customer state and the matching operations moment, as in the live app.
 
 #### Scenario: Advance
 - **WHEN** the visitor clicks next
-- **THEN** the next recorded step and its access card are shown
+- **THEN** the next recorded step, its customer-facing state and its operations moment are shown
 
 ### Requirement: Transaction links
 Every on-chain step SHALL link to its transaction on a Sepolia block explorer, and every off-chain step SHALL be labelled as off-chain.
