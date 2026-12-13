@@ -11,9 +11,9 @@ export function RunPanel({ account }: { account: Address | undefined }) {
     <section className="card stack">
       <div className="row">
         <div>
-          <p className="eyebrow">Recorder</p>
-          <h3>How this works, step by step</h3>
-          <p className="muted small">Newest first. Each card says who sent the step, who can use each encrypted value, and who can read it.</p>
+          <p className="eyebrow">ON-CHAIN TRANSPARENCY</p>
+          <h3>Transaction & privacy explorer</h3>
+          <p className="muted small">Live execution trace. Inspect transaction senders, encrypted values, access permissions and decryption events.</p>
         </div>
         <div className="connect-bar">
           <button className="btn btn-sm btn-secondary" disabled={!run} onClick={() => run && exportRun(run)}>
