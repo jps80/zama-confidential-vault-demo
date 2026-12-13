@@ -79,9 +79,12 @@ function App() {
 
       <footer className="xfooter">
         <span>© Norvane Exchange (fictional). Demo on Sepolia testnet; customer balances are simulated, on-chain transactions are real.</span>
-        <button className="link-btn muted" onClick={() => setSettings(true)}>
-          Demo settings
-        </button>
+        <span className="footer-links">
+          <a href="/demo">Guided replay</a>
+          <button className="link-btn muted" onClick={() => setSettings(true)}>
+            Demo settings
+          </button>
+        </span>
       </footer>
 
       {details && account && <KeeperWatcher details={details} custody={account} permitContracts={permitContracts} recorder={recorder} />}

@@ -18,4 +18,4 @@
 ## 4. Docs
 
 - [x] 4.1 README: partner, demo script outline, and "For engineers" (architecture, SDK calls, ACL table with the recorded checks, production checklist). Verify: every recorded tx hash is listed.
-- [ ] 4.2 Update `add-demo-replay` to replay the exchange flow (Earn → processing → Pending → Active → Privacy details). Verify: `openspec validate add-demo-replay` passes.
+- [x] 4.2 Update `add-demo-replay` to replay the exchange flow (Earn → processing → Pending → Active → Privacy details). Verify: `openspec validate add-demo-replay` passes.

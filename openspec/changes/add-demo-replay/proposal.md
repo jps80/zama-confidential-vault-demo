@@ -2,25 +2,31 @@
 
 ## Why
 
-Reviewers and partner stakeholders must be able to follow the deposit without a wallet or Sepolia ETH, and without waiting an hour for a batch. The brief requires a demo mode that replays the author's own recorded Sepolia run step by step, not mock data, with every on-chain step linked to its transaction.
+The brief asks for a hosted demo mode that works without a wallet and replays the author's own Sepolia run step by step, linking each on-chain step to its transaction. The video must also make clear, for every step, who sent the transaction, who has access to each encrypted value and through which grant, and who can decrypt it, how and when.
+
+The live app is deliberately a realistic exchange product, so it does not show any of this. The guided replay is where Zama's contribution becomes visible without breaking the product: the exchange screen as the customer saw it, next to a short "under the hood" card per step.
 
 ## What Changes
 
-- A demo mode that loads the committed recorded run (`data/run-*.json`) with no wallet.
-- Step-by-step playback (next / previous) inside the Norvane Exchange UI from `reframe-as-exchange-earn`: the customer view moves through Subscribe → Pending batch → Active, and the Operations view highlights the matching moment, with its real transactions.
-- Each on-chain step links to its Sepolia transaction; waiting periods are shown with their real recorded duration.
-- Public hosting on Vercel, with the demo reachable from the landing page.
+- A `/demo` route that needs no wallet. It loads the committed recorded run (`data/run-*.json`) and walks through it scene by scene (next / previous, keyboard arrows).
+- Each scene has two parts:
+  - **Left: the customer's screen at that moment.** Product, subscription, position status: Processing → Pending → Settling → Active.
+  - **Right: an "Under the hood" card.** It says who signed (Norvane custody or Zama's keeper), who can see the value, and what Zama's technology did, with the transaction link. It also has an expandable "Access control on-chain" table with the ACL checks recorded in the run (verified against the ACL contract on Sepolia).
+- An intro scene (the problem: public vaults expose the exchange's flows) and a closing scene ("What Zama added", four points).
+- Waiting time between steps is shown from the recorded timestamps, not simulated.
+- A link to the replay from the app's footer.
+- Hosting on Vercel (free tier).
 
-Out of scope: editing or re-recording runs from the hosted app; showing live chain state in demo mode, except the optional check that each tx hash exists.
+Out of scope: editing or re-recording runs from the hosted app; live chain reads in the replay.
 
 ## Capabilities
 
 ### New Capabilities
-- `demo-replay`: wallet-free, step-by-step replay of a recorded real run, with links to each transaction.
+- `demo-replay`: wallet-free, step-by-step guided replay of a recorded real run inside the exchange UI, with the under-the-hood explanation and links to each transaction.
 
 ### Modified Capabilities
 - (none)
 
 ## Impact
 
-New route and a committed `public/run.json`. No new dependencies. Depends on the archived `add-vault-deposit-flow` (run file format) and on `reframe-as-exchange-earn` (exchange UI, four moments).
+New `/demo` route, `src/lib/replay.ts` (scene builder and texts) and replay components. No new dependencies. The redundant custody claim of the 13 Dec run (an app bug, since fixed) is left out of the scenes and listed in a footnote with its transaction.

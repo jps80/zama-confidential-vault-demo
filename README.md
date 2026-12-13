@@ -14,6 +14,7 @@
   - Assets: the balance and the positions.
   - Position detail: status from the real batch, plus a customer-language **Privacy details** block linked to the real transactions.
 - **MetaMask stands in for the custody signer.** In production, Norvane's MPC/HSM custody would sign. The presenter connects MetaMask in a footer **Demo settings** drawer. The same drawer holds prefund, the omnibus balance reveal, fallback batch actions and the run export.
+- **Guided replay (`/demo`).** A wallet-free, step-by-step replay of the recorded Sepolia run. It shows the customer's screen next to an "Under the hood" card: who signed, who can see it, what Zama's technology did, the transaction, and the ACL checks recorded on-chain.
 - **Simulated vs real.** Customer balances live in a simulated ledger (labelled "Demo account"). Every on-chain step is a real Sepolia transaction.
 
 ## Run it
