@@ -30,8 +30,8 @@ export function BatchList(props: Props) {
   return (
     <section className="card stack">
       <div>
-        <p className="eyebrow">Step 3 · Wait for the batch</p>
-        <h3>Your deposits</h3>
+        <p className="eyebrow">DEPOSIT ACTIVITY</p>
+        <h3>Track your deposits</h3>
       </div>
       {batches.length === 0 ? (
         <p className="muted small">Nothing yet. Deposits appear here as soon as they are queued.</p>
@@ -42,7 +42,7 @@ export function BatchList(props: Props) {
   );
 }
 
-const STAGES = ["Queued", "Sent to the vault", "Settled", "Shares in your wallet"] as const;
+const STAGES = ["Deposit queued", "Batch submitted", "Vault settled", "Shares delivered"] as const;
 
 function BatchRow({ batch, details, account, canWrite, permitContracts, recorder }: Props & { batch: StoredBatch }) {
   const client = recorder.client as PublicClient | undefined;
@@ -146,7 +146,7 @@ function describe(batch: Batch, now: number, paidOut: boolean, details: VaultDet
       const expired = now >= Number(batch.cancelsAt);
       const late = now >= Number(batch.dispatchedAt) + FINALIZE_AFTER_SECONDS;
       const label =
-        "Processing. Only the batch total is being decrypted, by the Zama KMS; individual amounts stay encrypted.";
+        "Processing. The aggregate batch total is publicly decrypted for settlement; individual deposit amounts remain encrypted.";
       if (expired) return { label: "Processing timed out.", action: { kind: "finalize", label: "Cancel and get it back", fallback: true } };
       if (late) return { label, action: { kind: "finalize", label: "Settle now", fallback: true } };
       return { label };
