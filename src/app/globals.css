@@ -344,3 +344,7 @@ details[open] summary { margin-bottom: 8px; }
 .secret { color: #e5484d; }
 .clear { color: var(--ok); }
 .noaccess { color: #e5484d; font-weight: 600; font-size: 0.8rem; }
+
+.sys { font-size: 0.76rem; font-weight: 600; }
+.sys.on { color: var(--ok); }
+.sys.off { color: var(--warn); }

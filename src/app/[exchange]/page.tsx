@@ -59,7 +59,12 @@ function CustomerApp({ id }: { id: "norvane" | "kestrel" }) {
       </main>
       <footer className="xfooter">
         <span>© {ex.name} (fictional exchange) · Sepolia testnet demo · balances simulated, on-chain transactions real</span>
-        <a href={`/${ex.id}/admin`} className="muted">Staff portal</a>
+        <span className="footer-links">
+          <span className={`sys ${ctx.custodyReady ? "on" : "off"}`} title={ctx.custodyReady ? "Custody signer connected" : "Connect this exchange's custody in the Staff portal"}>
+            ● {ctx.custodyReady ? "All systems operational" : "Custody offline"}
+          </span>
+          <a href={`/${ex.id}/admin`} className="muted">Staff portal</a>
+        </span>
       </footer>
       {ctx.details && ctx.isCustody && ctx.account && (
         <KeeperWatcher details={ctx.details} custody={ctx.account} permitContracts={ctx.permitContracts} recorder={ctx.recorder} />
