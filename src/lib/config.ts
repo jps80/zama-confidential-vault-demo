@@ -50,6 +50,14 @@ export const VAULT = defineVault({
   batchers: { deposit: DEPOSIT_BATCHER, redeem: REDEEM_BATCHER },
 });
 
+/** Norvane's omnibus custody: the only account that places customer orders (spec: multi-exchange). */
+export const NORVANE_CUSTODY = envAddress(
+  "NEXT_PUBLIC_NORVANE_CUSTODY",
+  process.env.NEXT_PUBLIC_NORVANE_CUSTODY,
+  "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+);
+export const isNorvane = (account?: string) => Boolean(account) && getAddress(account!) === NORVANE_CUSTODY;
+
 export const ACL_ADDRESS = getAddress(fheChain.aclContractAddress);
 
 export const txUrl = (hash: string) => `${EXPLORER_URL}/tx/${hash}`;

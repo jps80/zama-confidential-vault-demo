@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react";
 import type { Address, Hex } from "viem";
 import { SDK_VERSION, chain } from "@/lib/config";
 import type { AclCheck } from "@/lib/acl";
+import { getLabels } from "@/lib/labels";
 
 export type StepKind =
   | "mint"
@@ -51,6 +52,29 @@ export interface Step {
   revealed?: { label: string; value: string; symbol: string };
   /** Public cleartexts that are on-chain anyway (minted/shielded amount, exchange rate). */
   publicValues?: { label: string; value: string }[];
+  /** Finalize steps: everyone who joined the batch. */
+  participants?: Participant[];
+  /** Finalize steps: the vault's public state just before and after settlement. */
+  vault?: { before?: VaultState; after?: VaultState; assetDecimals: number; shareDecimals: number };
+}
+
+/** Public state of the ERC-4626 vault at one block (spec: batch-visibility). */
+export interface VaultState {
+  block: string;
+  /** Underlying asset held by the vault, base units. */
+  totalAssets: string;
+  /** Vault shares in existence, base units. */
+  totalSupply: string;
+  /** Vault shares held by the confidential share wrapper (all cShare holders together). */
+  wrapperShares: string;
+}
+
+/** One account in a batch, from its public Joined event. */
+export interface Participant {
+  address: Address;
+  /** Handle of its encrypted joined amount. */
+  handle: Hex;
+  txHash: Hex;
 }
 
 export interface RunFile {
@@ -62,6 +86,8 @@ export interface RunFile {
   addresses: Record<string, Address>;
   startedAt: string;
   steps: Step[];
+  /** Participant names by address (other exchanges in the same batches). */
+  labels?: Record<string, string>;
 }
 
 const key = (account: Address) => `quillow-run:${chain.id}:${account.toLowerCase()}`;
@@ -164,7 +190,8 @@ export function useRun(account: Address | undefined): RunFile | undefined {
 
 /** Download the run as run.json. */
 export function exportRun(run: RunFile) {
-  const blob = new Blob([JSON.stringify(run, null, 2)], { type: "application/json" });
+  const withLabels: RunFile = { ...run, labels: { ...(run.labels ?? {}), ...getLabels() } };
+  const blob = new Blob([JSON.stringify(withLabels, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

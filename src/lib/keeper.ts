@@ -3,7 +3,8 @@
 // ─── Discover batch steps sent by others (spec: run-recording, "step sent by someone else") ─
 // The keeper dispatches, finalizes and claims without the app. Those txs are found from the
 // batcher's events for the stored batch id, and recorded with their real sender.
-import { decodeFunctionData, formatUnits, parseAbi, type Address, type Hex, type PublicClient } from "viem";
+import { decodeFunctionData, formatUnits, getAddress, parseAbi, type Address, type Hex, type PublicClient } from "viem";
+import type { Participant, VaultState } from "@/lib/run";
 import { checkAcl } from "@/lib/acl";
 import { balanceHandle, totalDepositsHandle, unwrapRequestIdOf } from "@/lib/handles";
 import type { useRecorder } from "@/lib/recorder";
@@ -43,6 +44,35 @@ export function totalFromFinalizeInput(input: Hex, batcher: Address, batchId: bi
 }
 
 type Recorder = ReturnType<typeof useRecorder>;
+
+const ERC4626_ABI = parseAbi([
+  "function totalAssets() view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+  "function decimals() view returns (uint8)",
+]);
+
+/** The vault's public state at one block, or undefined if the RPC cannot serve that block. */
+async function vaultStateAt(client: PublicClient, vault: Address, wrapper: Address, block: bigint): Promise<VaultState | undefined> {
+  try {
+    const at = { address: vault, abi: ERC4626_ABI, blockNumber: block } as const;
+    const [totalAssets, totalSupply, wrapperShares] = await Promise.all([
+      client.readContract({ ...at, functionName: "totalAssets" }),
+      client.readContract({ ...at, functionName: "totalSupply" }),
+      client.readContract({ ...at, functionName: "balanceOf", args: [wrapper] }),
+    ]);
+    return { block: block.toString(), totalAssets: totalAssets.toString(), totalSupply: totalSupply.toString(), wrapperShares: wrapperShares.toString() };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Participants of a batch from its Joined logs: one entry per join, in order. */
+export function participantsFrom(logs: { args: { account?: Address; amount?: Hex }; transactionHash: Hex }[]): Participant[] {
+  return logs.flatMap((l) =>
+    l.args.account && l.args.amount ? [{ address: getAddress(l.args.account), handle: l.args.amount, txHash: l.transactionHash }] : [],
+  );
+}
 
 export async function discoverBatchSteps(
   client: PublicClient,
@@ -92,8 +122,9 @@ export async function discoverBatchSteps(
         value: `${formatUnits(total, details.asset.decimals)} ${details.asset.symbol}`,
       });
     }
-    // How many accounts shared the batch: the public total hides each amount only if there are several.
+    // Who shared the batch: the public total hides each amount only if there are several.
     // Batches open about hourly, so 10k blocks (~33 h) before the join covers the whole batch.
+    let participants: Participant[] | undefined;
     try {
       const joined = await client.getContractEvents({
         address: batch.batcher,
@@ -103,12 +134,25 @@ export async function discoverBatchSteps(
         fromBlock: fromBlock > 10_000n ? fromBlock - 10_000n : 0n,
         toBlock: log.blockNumber,
       });
-      const depositors = new Set(joined.map((j) => j.args.account?.toLowerCase())).size;
+      participants = participantsFrom(joined);
+      const depositors = new Set(participants.map((p) => p.address)).size;
       publicValues.push({ label: "Accounts that joined this batch (public)", value: String(depositors) });
     } catch {
-      // RPC refused the range: leave the count out rather than guess.
+      // RPC refused the range: leave participants out rather than guess.
     }
-    await recorder.recordTx("finalize", log.transactionHash, { batchId, publicValues });
+
+    // The vault's public state just before and after settlement (omitted if the RPC cannot serve it).
+    const [before, after, shareDecimals] = await Promise.all([
+      vaultStateAt(client, details.erc4626, details.share.address, log.blockNumber - 1n),
+      vaultStateAt(client, details.erc4626, details.share.address, log.blockNumber),
+      client.readContract({ address: details.erc4626, abi: ERC4626_ABI, functionName: "decimals" }).catch(() => undefined),
+    ]);
+    const vault =
+      before || after
+        ? { before, after, assetDecimals: details.asset.decimals, shareDecimals: shareDecimals ?? details.share.decimals }
+        : undefined;
+
+    await recorder.recordTx("finalize", log.transactionHash, { batchId, publicValues, participants, vault });
   }
 
   for (const log of canceled) {

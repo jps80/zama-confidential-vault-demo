@@ -6,7 +6,7 @@ import { EarnView } from "@/components/customer/EarnView";
 import { DemoSettings } from "@/components/DemoSettings";
 import { KeeperWatcher } from "@/components/KeeperWatcher";
 import { useCanWrite } from "@/components/ConnectBar";
-import { DEPOSIT_BATCHER, REDEEM_BATCHER } from "@/lib/config";
+import { DEPOSIT_BATCHER, isNorvane, NORVANE_CUSTODY, REDEEM_BATCHER } from "@/lib/config";
 import { CUSTOMER } from "@/lib/ledger";
 import { useRecorder } from "@/lib/recorder";
 import { useVaultDetails } from "@/lib/vault-details";
@@ -30,6 +30,8 @@ function App() {
   const { details, error } = useVaultDetails();
   const { canWrite, account } = useCanWrite();
   const recorder = useRecorder(details);
+  // Customer orders are placed only from Norvane's custody; other accounts act as other exchanges.
+  const custodyReady = canWrite && isNorvane(account);
 
   // #assets deep link, handy when recording.
   useEffect(() => {
@@ -71,9 +73,9 @@ function App() {
 
       <main className="shell">
         {page === "earn" ? (
-          <EarnView details={details} detailsError={error} custody={account} custodyReady={canWrite} recorder={recorder} onViewPosition={() => go("assets")} />
+          <EarnView details={details} detailsError={error} custody={account} custodyReady={custodyReady} recorder={recorder} onViewPosition={() => go("assets")} />
         ) : (
-          <AssetsView details={details} custody={account} permitContracts={permitContracts} />
+          <AssetsView details={details} custody={NORVANE_CUSTODY} permitContracts={permitContracts} />
         )}
       </main>
 

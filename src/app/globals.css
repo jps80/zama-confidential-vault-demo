@@ -271,3 +271,21 @@ details[open] summary { margin-bottom: 8px; }
 .acl-list li.no { background: var(--surface-2); color: var(--muted); }
 .footnote { margin-top: 18px; }
 .footer-links { display: flex; gap: 16px; align-items: center; }
+
+/* ── Public vs Norvane view ── */
+.vis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+@media (max-width: 960px) { .vis { grid-template-columns: 1fr; } }
+.vis-col { border-radius: 14px; padding: 14px 16px; border: 1px solid var(--line); background: var(--surface); }
+.vis-public { border-color: rgba(240, 82, 82, 0.35); }
+.vis-norvane { border-color: rgba(45, 212, 191, 0.45); }
+.vis-title { margin: 0; font-weight: 800; }
+.vis-public .vis-title { color: #ff8a8a; }
+.vis-norvane .vis-title { color: var(--brand); }
+.vis-col dl { margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.vis-row { display: grid; grid-template-columns: 210px 1fr; gap: 10px; align-items: baseline; }
+.vis-row dt { color: var(--muted); font-size: 0.84rem; }
+.vis-row dd { margin: 0; word-break: break-all; }
+.tone-secret { color: #ff8a8a; }
+.tone-public { color: var(--ink); font-weight: 600; }
+.tone-clear { color: var(--brand); font-weight: 700; }
+.tone-muted { color: var(--muted); font-style: italic; }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CustomerMock } from "@/components/replay/CustomerMock";
 import { HoodCard } from "@/components/replay/HoodCard";
+import { VisibilityTable } from "@/components/replay/VisibilityTable";
 import { short, txUrl } from "@/lib/config";
 import { buildReplay } from "@/lib/replay";
 import type { RunFile } from "@/lib/run";
@@ -81,6 +82,8 @@ export default function DemoPage() {
             <HoodCard scene={scene} run={RUN} />
           </section>
         </div>
+
+        {scene.visibility && <VisibilityTable visibility={scene.visibility} />}
 
         {last && omitted.length > 0 && (
           <p className="small muted footnote">

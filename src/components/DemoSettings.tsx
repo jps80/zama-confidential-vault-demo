@@ -6,6 +6,8 @@ import { BalanceRow } from "@/components/BalanceRow";
 import { BatchList } from "@/components/BatchList";
 import { ConnectBar } from "@/components/ConnectBar";
 import { FundCard } from "@/components/FundCard";
+import { OpenBatchInfo, OtherExchangePanel } from "@/components/OtherExchange";
+import { isNorvane, short } from "@/lib/config";
 import { resetLedger } from "@/lib/ledger";
 import type { useRecorder } from "@/lib/recorder";
 import { exportRun, useRun, type Step } from "@/lib/run";
@@ -53,6 +55,16 @@ export function DemoSettings({ details, custody, custodyReady, permitContracts, 
         <section className="card stack">
           <p className="eyebrow">Custody signer</p>
           <ConnectBar />
+          {custody && (
+            <p className="small">
+              {isNorvane(custody) ? (
+                <>Acting as <b>Norvane</b> custody: customer orders are placed from this account.</>
+              ) : (
+                <>Acting as <b>another exchange</b> ({short(custody)}). Switch MetaMask to Norvane&apos;s account to place customer orders.</>
+              )}
+            </p>
+          )}
+          {custody && isNorvane(custody) && <OpenBatchInfo />}
         </section>
 
         {details && custody && (
@@ -63,6 +75,7 @@ export function DemoSettings({ details, custody, custodyReady, permitContracts, 
               <BalanceRow label={details.share.symbol} token={details.share} account={custody} permitContracts={permitContracts} revealKind="reveal-share" onPermitSigned={onPermitSigned} onRevealed={onRevealed} />
             </section>
             <FundCard details={details} account={custody} canWrite={custodyReady} recorder={recorder} />
+            {!isNorvane(custody) && <OtherExchangePanel details={details} account={custody} canWrite={custodyReady} recorder={recorder} />}
             <BatchList details={details} account={custody} canWrite={custodyReady} permitContracts={permitContracts} recorder={recorder} />
           </>
         )}

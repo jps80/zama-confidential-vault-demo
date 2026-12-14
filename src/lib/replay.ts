@@ -3,7 +3,9 @@
 // the hood. Every on-chain value comes from the run; nothing is generated. When a value is
 // missing from the run, the scene says so instead of filling it in.
 import type { AclCheck } from "@/lib/acl";
-import type { HandleRef, RunFile, Step } from "@/lib/run";
+import { getAddress } from "viem";
+import { short } from "@/lib/config";
+import type { HandleRef, RunFile, Step, VaultState } from "@/lib/run";
 
 export interface CustomerScreen {
   view: "earn" | "processing" | "position";
@@ -24,6 +26,21 @@ export interface Hood {
   publicValues?: { label: string; value: string }[];
 }
 
+export interface ViewRow {
+  label: string;
+  value: string;
+  /** Show the value as a handle / code. */
+  mono?: boolean;
+  /** Tone of the value: "secret" for ciphertext, "public" for public cleartext, "clear" for cleartext Norvane reads. */
+  tone?: "secret" | "public" | "clear" | "muted";
+}
+
+/** The same values seen by anyone on-chain and by Norvane (spec: batch-visibility). */
+export interface Visibility {
+  publicRows: ViewRow[];
+  norvaneRows: ViewRow[];
+}
+
 export interface Scene {
   id: string;
   title: string;
@@ -33,6 +50,7 @@ export interface Scene {
   hood?: Hood;
   /** Bullet list for scenes without a transaction (intro, wait, recap). */
   points?: string[];
+  visibility?: Visibility;
 }
 
 export interface ReplayModel {
@@ -53,6 +71,32 @@ function depositAmount(run: RunFile, join: Step | undefined): string | undefined
   if (!before || !after) return undefined;
   const diff = Number(before.revealed!.value) - Number(after.revealed!.value);
   return diff > 0 ? String(diff) : undefined;
+}
+
+const handleOf = (step: Step | undefined, match: RegExp) => step?.handles?.find((h) => match.test(h.label))?.handle;
+
+function nameOf(run: RunFile, address: string): string {
+  const a = getAddress(address);
+  if (a === getAddress(run.account)) return "Norvane";
+  const labels = Object.fromEntries(Object.entries(run.labels ?? {}).map(([k, v]) => [getAddress(k), v]));
+  return labels[a] ?? `Other participant ${short(a)}`;
+}
+
+function units(raw: string, decimals: number): string {
+  const n = Number(raw) / 10 ** decimals;
+  return n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+}
+
+function vaultRows(v: Step["vault"]): { publicRows: ViewRow[] } {
+  if (!v || (!v.before && !v.after)) return { publicRows: [] };
+  const fmtA = (s?: VaultState) => (s ? `${units(s.totalAssets, v.assetDecimals)} USDC` : "—");
+  const fmtW = (s?: VaultState) => (s ? units(s.wrapperShares, v.shareDecimals) : "—");
+  return {
+    publicRows: [
+      { label: "Yield vault, total USDC (before → after)", value: `${fmtA(v.before)} → ${fmtA(v.after)}`, tone: "public" },
+      { label: "Vault shares held by all confidential holders together", value: `${fmtW(v.before)} → ${fmtW(v.after)}`, tone: "public" },
+    ],
+  };
 }
 
 export function buildReplay(run: RunFile): ReplayModel {
@@ -130,6 +174,18 @@ export function buildReplay(run: RunFile): ReplayModel {
         handles: join.handles,
         acl: join.acl,
       },
+      visibility: join && {
+        publicRows: [
+          { label: "Who joined the batch", value: "Norvane's custody address", tone: "public" },
+          ...(handleOf(join, /joined|Amount joined/i) ? [{ label: "Norvane's amount", value: handleOf(join, /joined|Amount joined/i)!, mono: true, tone: "secret" as const }] : []),
+          ...(handleOf(join, /total/i) ? [{ label: `Batch #${batchId} total so far`, value: handleOf(join, /total/i)!, mono: true, tone: "secret" as const }] : []),
+        ],
+        norvaneRows: [
+          { label: "Who joined the batch", value: "Norvane", tone: "clear" },
+          { label: "Norvane's amount", value: amount ? `${amount} USDC` : "readable by Norvane (not revealed in this run)", tone: "clear" },
+          { label: `Batch #${batchId} total so far`, value: "Not readable: Norvane only sees its own amount", tone: "muted" },
+        ],
+      },
     },
     {
       id: "wait",
@@ -189,6 +245,7 @@ export function buildReplay(run: RunFile): ReplayModel {
           ...rateValue(finalize, amount, shares),
         ],
       },
+      visibility: finalize && settleVisibility(run, finalize, amount),
     },
     {
       id: "deliver",
@@ -207,6 +264,16 @@ export function buildReplay(run: RunFile): ReplayModel {
         handles: claim.handles,
         acl: claim.acl,
       },
+      visibility: claim && {
+        publicRows: [
+          { label: "Shares sent to Norvane's address", value: handleOf(claim, /delivered|sent to you/i) ?? "encrypted", mono: true, tone: "secret" },
+          { label: "Sent by", value: "Zama's keeper", tone: "public" },
+        ],
+        norvaneRows: [
+          { label: "Shares sent to Norvane's address", value: shares ? `${shares} vault shares` : "readable by Norvane", tone: "clear" },
+          { label: "Sent by", value: "Zama's keeper (it cannot read the amount)", tone: "clear" },
+        ],
+      },
     },
     {
       id: "reconcile",
@@ -221,6 +288,32 @@ export function buildReplay(run: RunFile): ReplayModel {
           "Zama's key-management network checks on-chain that Norvane is allowed on the value.",
           "It re-encrypts the result to a key held only by Norvane, which decrypts it locally.",
           `Norvane then allocates the shares to Alex in its own ledger${shares ? ` (${shares} shares)` : ""}.`,
+        ],
+      },
+    },
+    {
+      id: "reserves",
+      title: "Confidential proof of reserves",
+      plain: "Norvane can prove its position to an auditor or a regulator without publishing it.",
+      customer: { view: "position", status: "Active", stage: 3, amount, shares },
+      hood: claim && {
+        whoSigned: "Nobody: reading a position needs no transaction.",
+        whoCanSee: "Norvane, and whoever Norvane delegates decryption to, for example an auditor or a reporting service.",
+        zama: [
+          "Every encrypted balance carries an on-chain access list. Norvane can delegate read-only decryption to an auditor in one call (Zama SDK: delegateDecryption), without sharing its custody key or revealing anything to anyone else.",
+          "The key-management network enforces it: it only decrypts for addresses the access list allows.",
+        ],
+        handles: claim.handles?.filter((h) => /balance/i.test(h.label)),
+        acl: claim.acl,
+      },
+      visibility: claim && {
+        publicRows: [
+          { label: "Norvane's vault share balance", value: handleOf(claim, /balance/i) ?? "encrypted", mono: true, tone: "secret" },
+          { label: "Public decryption allowed?", value: aclSays(claim, handleOf(claim, /balance/i), "public") === false ? "No (checked on-chain)" : "—", tone: "public" },
+        ],
+        norvaneRows: [
+          { label: "Norvane's vault share balance", value: shares ? `${shares} vault shares` : "readable by Norvane", tone: "clear" },
+          { label: "Norvane allowed to decrypt?", value: aclSays(claim, handleOf(claim, /balance/i), run.account) === true ? "Yes (checked on-chain)" : "—", tone: "clear" },
         ],
       },
     },
@@ -247,4 +340,34 @@ function rateValue(finalize: Step, amount?: string, shares?: string) {
   if (!raw) return [];
   const perUsdc = amount && shares ? Number(shares) / Number(amount) : undefined;
   return [{ label: "Exchange rate", value: perUsdc !== undefined ? `${perUsdc} vault share per USDC (on-chain: ${raw}, fixed-point)` : `${raw} (fixed-point)` }];
+}
+
+/** The recorded ACL result for one handle and subject ("public" or an address), if any. */
+function aclSays(step: Step, handle: string | undefined, subject: string): boolean | null | undefined {
+  if (!handle) return undefined;
+  const hit = step.acl?.find((a) => a.handle === handle && (subject === "public" ? a.subject === "public" : a.subject !== "public" && getAddress(a.subject) === getAddress(subject)));
+  return hit?.allowed;
+}
+
+/** Settle: every participant as the public sees it (a handle) and as Norvane sees it. */
+function settleVisibility(run: RunFile, finalize: Step, amount?: string): Visibility {
+  const total = finalize.publicValues?.find((v) => v.label.startsWith("Batch total"))?.value.replace("USDCMock", "USDC");
+  const participants = finalize.participants ?? [];
+  const publicRows: ViewRow[] = [
+    ...participants.map((p) => ({ label: nameOf(run, p.address), value: p.handle, mono: true, tone: "secret" as const })),
+    ...(total ? [{ label: "Batch total (everyone together)", value: total, tone: "public" as const }] : []),
+    ...vaultRows(finalize.vault).publicRows,
+  ];
+  const norvaneRows: ViewRow[] = [
+    ...participants.map((p) =>
+      nameOf(run, p.address) === "Norvane"
+        ? { label: "Norvane", value: amount ? `${amount} USDC` : "its own amount", tone: "clear" as const }
+        : { label: nameOf(run, p.address), value: "Not readable", tone: "muted" as const },
+    ),
+    ...(total ? [{ label: "Batch total (everyone together)", value: total, tone: "public" as const }] : []),
+  ];
+  if (participants.length === 0) {
+    publicRows.unshift({ label: "Participants", value: "not captured by this recording", tone: "muted" });
+  }
+  return { publicRows, norvaneRows };
 }
