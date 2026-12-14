@@ -89,6 +89,8 @@ export interface RunFile {
   steps: Step[];
   /** Participant names by address (other exchanges in the same batches). */
   labels?: Record<string, string>;
+  /** Which fictional exchange recorded this run. */
+  exchange?: "norvane" | "kestrel";
 }
 
 const key = (account: Address) => `quillow-run:${chain.id}:${account.toLowerCase()}`;
@@ -190,8 +192,8 @@ export function useRun(account: Address | undefined): RunFile | undefined {
 }
 
 /** Download the run as run.json. */
-export function exportRun(run: RunFile) {
-  const withLabels: RunFile = { ...run, labels: { ...(run.labels ?? {}), ...getLabels() } };
+export function exportRun(run: RunFile, exchange?: RunFile["exchange"], names: Record<string, string> = {}) {
+  const withLabels: RunFile = { ...run, exchange: exchange ?? run.exchange, labels: { ...(run.labels ?? {}), ...getLabels(), ...names } };
   const blob = new Blob([JSON.stringify(withLabels, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

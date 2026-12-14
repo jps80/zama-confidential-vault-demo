@@ -4,7 +4,7 @@ import type { Scene } from "@/lib/replay";
 import type { RunFile } from "@/lib/run";
 
 /** "Under the hood" for one scene: who signed, who can see, what Zama did, and the on-chain proof. */
-export function HoodCard({ scene, run }: { scene: Scene; run: RunFile }) {
+export function HoodCard({ scene, run, exchange }: { scene: Scene; run: RunFile; exchange: string }) {
   const hood = scene.hood;
   return (
     <article className="hood">
@@ -35,7 +35,7 @@ export function HoodCard({ scene, run }: { scene: Scene; run: RunFile }) {
               {hood.tx.label} on Etherscan <span className="mono">{short(hood.tx.hash)}</span> ↗
             </a>
           )}
-          {hood.handles && hood.handles.length > 0 && hood.acl && <AclTable scene={scene} run={run} />}
+          {hood.handles && hood.handles.length > 0 && hood.acl && <AclTable scene={scene} run={run} exchange={exchange} />}
         </>
       ) : (
         <ul className="hood-zama">
@@ -66,11 +66,11 @@ const asExchange = (label: string) =>
     .replace(/^Your /, "Norvane's ");
 
 /** The ACL checks recorded in the run, read from the FHEVM ACL contract on Sepolia at the time. */
-function AclTable({ scene, run }: { scene: Scene; run: RunFile }) {
+function AclTable({ scene, run, exchange }: { scene: Scene; run: RunFile; exchange: string }) {
   const { handles = [], acl = [] } = scene.hood!;
   const who = (subject: string, label: string) => {
     if (subject === "public") return "Anyone (public decryption)";
-    if (getAddress(subject) === getAddress(run.account)) return "Norvane (omnibus)";
+    if (getAddress(subject) === getAddress(run.account)) return `${exchange} (omnibus)`;
     return label.replace("cUSDCMock contract", "cUSDC token").replace("cgtusdcf contract", "Share token");
   };
   return (
@@ -82,7 +82,7 @@ function AclTable({ scene, run }: { scene: Scene; run: RunFile }) {
       {handles.map((h) => (
         <div key={h.handle} className="acl-block">
           <p className="small">
-            <b>{asExchange(h.label)}</b> <span className="mono muted">{short(h.handle)}</span>
+            <b>{asExchange(h.label).replace(/^Norvane's |^Omnibus /, `${exchange}'s `)}</b> <span className="mono muted">{short(h.handle)}</span>
           </p>
           <ul className="acl-list">
             {acl

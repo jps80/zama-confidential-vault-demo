@@ -5,6 +5,7 @@
 import type { AclCheck } from "@/lib/acl";
 import { getAddress } from "viem";
 import { short } from "@/lib/config";
+import { EXCHANGES } from "@/lib/exchanges";
 import type { HandleRef, RunFile, Step, VaultState } from "@/lib/run";
 
 export interface CustomerScreen {
@@ -33,6 +34,8 @@ export interface ViewRow {
   mono?: boolean;
   /** Tone of the value: "secret" for ciphertext, "public" for public cleartext, "clear" for cleartext Norvane reads. */
   tone?: "secret" | "public" | "clear" | "muted";
+  /** A participant's name: never rewritten. */
+  participant?: boolean;
 }
 
 /** The same values seen by anyone on-chain and by Norvane (spec: batch-visibility). */
@@ -55,6 +58,7 @@ export interface Scene {
 
 export interface ReplayModel {
   scenes: Scene[];
+  exchange: { id: string; name: string; logo: string; theme: string; customer: string };
   omitted: { hash: string; reason: string }[];
   recordedOn: string;
 }
@@ -77,14 +81,14 @@ const handleOf = (step: Step | undefined, match: RegExp) => step?.handles?.find(
 
 function nameOf(run: RunFile, address: string): string {
   const a = getAddress(address);
-  if (a === getAddress(run.account)) return "Norvane";
+  if (a === getAddress(run.account)) return EXCHANGES[run.exchange ?? "norvane"].name;
   const labels = Object.fromEntries(Object.entries(run.labels ?? {}).map(([k, v]) => [getAddress(k), v]));
   return labels[a] ?? `Other participant ${short(a)}`;
 }
 
 function units(raw: string, decimals: number): string {
   const n = Number(raw) / 10 ** decimals;
-  return n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+  return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 
 function vaultRows(v: Step["vault"]): { publicRows: ViewRow[] } {
@@ -99,7 +103,7 @@ function vaultRows(v: Step["vault"]): { publicRows: ViewRow[] } {
   };
 }
 
-export function buildReplay(run: RunFile): ReplayModel {
+export function buildReplay(run: RunFile, others: RunFile[] = []): ReplayModel {
   const step = (kind: Step["kind"], pred: (s: Step) => boolean = () => true) =>
     run.steps.find((s) => s.kind === kind && pred(s));
   const shield = step("shield");
@@ -108,7 +112,8 @@ export function buildReplay(run: RunFile): ReplayModel {
   const inBatch = (s: Step) => s.batchId === batchId;
   const dispatch = step("dispatch", inBatch);
   const finalize = step("finalize", inBatch);
-  const claim = step("claim", (s) => inBatch(s) && s.sentBy === "keeper");
+  // Prefer the keeper's claim; if custody sent it as a fallback, that is the delivery.
+  const claim = step("claim", (s) => inBatch(s) && s.sentBy === "keeper") ?? step("claim", inBatch);
   const reconcile = [...run.steps].reverse().find((s) => s.kind === "reveal-share" && s.revealed && s.revealed.value !== "0");
   const amount = depositAmount(run, join);
   const shares = reconcile?.revealed?.value;
@@ -118,7 +123,7 @@ export function buildReplay(run: RunFile): ReplayModel {
   const amountText = amount ? `${amount} USDC` : "the amount";
 
   const omitted = run.steps
-    .filter((s) => s.kind === "claim" && s.sentBy === "user" && claim && s.at > claim.at && s.txHash)
+    .filter((s) => s.kind === "claim" && s.sentBy === "user" && claim && claim.sentBy === "keeper" && s.at > claim.at && s.txHash)
     .map((s) => ({
       hash: s.txHash!,
       reason: "Redundant claim sent from custody after the keeper had already delivered the shares (an app bug, since fixed).",
@@ -238,14 +243,14 @@ export function buildReplay(run: RunFile): ReplayModel {
         publicValues: [
           ...(finalize.publicValues ?? [])
             .filter((v) => !v.label.startsWith("Exchange rate"))
-            .map((v) => ({ label: v.label.split(",")[0], value: v.value.replace("USDCMock", "USDC") })),
+            .map((v) => ({ label: v.label.split(",")[0], value: v.value.replace(/c?USDCMock/, "USDC") })),
           ...(finalize.publicValues?.some((v) => v.label.startsWith("Batch total"))
             ? []
             : [{ label: "Batch total", value: "visible in the settlement transaction (not captured by this recording)" }]),
           ...rateValue(finalize, amount, shares),
         ],
       },
-      visibility: finalize && settleVisibility(run, finalize, amount),
+      visibility: finalize && settleVisibility(run, withParticipants(finalize, [run, ...others]), amount),
     },
     {
       id: "deliver",
@@ -254,7 +259,7 @@ export function buildReplay(run: RunFile): ReplayModel {
       at: claim?.at,
       customer: { view: "position", status: "Settling", stage: 2, amount },
       hood: claim && {
-        whoSigned: "Zama's keeper (permissionless). It can only ever pay Norvane's address.",
+        whoSigned: claim.sentBy === "keeper" ? "Zama's keeper (permissionless). It can only ever pay Norvane's address." : "Norvane's custody, as a fallback: the call is permissionless and normally sent by Zama's keeper. It can only ever pay Norvane's address.",
         whoCanSee: "Only Norvane. The keeper that sent the transaction cannot read the amount.",
         zama: [
           "Norvane's shares are computed on encrypted data: its deposit × the batch rate, never decrypted.",
@@ -331,7 +336,25 @@ export function buildReplay(run: RunFile): ReplayModel {
     },
   ];
 
-  return { scenes, omitted, recordedOn: run.startedAt };
+  const ex = EXCHANGES[run.exchange ?? "norvane"];
+  const first = ex.customer.name.split(" ")[0];
+  const t = (x: string) => x.replace(/Norvane/g, ex.name).replace(/\bAlex\b/g, first);
+  const rows = (r: ViewRow[]) => r.map((row) => (row.participant ? row : { ...row, label: t(row.label), value: t(row.value) }));
+  // A scene with nothing recorded behind it is dropped rather than shown empty.
+  const named = scenes.filter((sc) => sc.hood || sc.points || sc.visibility).map((sc) => ({
+    ...sc,
+    title: t(sc.title),
+    plain: t(sc.plain),
+    points: sc.points?.map(t),
+    hood: sc.hood && { ...sc.hood, whoSigned: t(sc.hood.whoSigned), whoCanSee: t(sc.hood.whoCanSee), zama: sc.hood.zama.map(t) },
+    visibility: sc.visibility && { publicRows: rows(sc.visibility.publicRows), norvaneRows: rows(sc.visibility.norvaneRows) },
+  }));
+  return {
+    scenes: named,
+    omitted,
+    recordedOn: run.startedAt,
+    exchange: { id: ex.id, name: ex.name, logo: ex.logo, theme: ex.theme, customer: ex.customer.name },
+  };
 }
 
 /** The batch rate as a reader can check it: shares per USDC from the run, plus the raw fixed-point value. */
@@ -351,23 +374,43 @@ function aclSays(step: Step, handle: string | undefined, subject: string): boole
 
 /** Settle: every participant as the public sees it (a handle) and as Norvane sees it. */
 function settleVisibility(run: RunFile, finalize: Step, amount?: string): Visibility {
-  const total = finalize.publicValues?.find((v) => v.label.startsWith("Batch total"))?.value.replace("USDCMock", "USDC");
+  const total = finalize.publicValues?.find((v) => v.label.startsWith("Batch total"))?.value.replace(/c?USDCMock/, "USDC");
   const participants = finalize.participants ?? [];
   const publicRows: ViewRow[] = [
-    ...participants.map((p) => ({ label: nameOf(run, p.address), value: p.handle, mono: true, tone: "secret" as const })),
+    ...participants.map((p) => ({ label: nameOf(run, p.address), value: p.handle, mono: true, tone: "secret" as const, participant: true })),
     ...(total ? [{ label: "Batch total (everyone together)", value: total, tone: "public" as const }] : []),
     ...vaultRows(finalize.vault).publicRows,
   ];
   const norvaneRows: ViewRow[] = [
     ...participants.map((p) =>
-      nameOf(run, p.address) === "Norvane"
-        ? { label: "Norvane", value: amount ? `${amount} USDC` : "its own amount", tone: "clear" as const }
-        : { label: nameOf(run, p.address), value: "Not readable", tone: "muted" as const },
+      getAddress(p.address) === getAddress(run.account)
+        ? { label: nameOf(run, p.address), value: amount ? `${amount} USDC` : "its own amount", tone: "clear" as const, participant: true }
+        : { label: nameOf(run, p.address), value: "Not readable", tone: "muted" as const, participant: true },
     ),
     ...(total ? [{ label: "Batch total (everyone together)", value: total, tone: "public" as const }] : []),
+    ...(total && amount && Number(total.split(" ")[0]) > Number(amount)
+      ? [{ label: "Everyone else, together", value: `${Number(total.split(" ")[0]) - Number(amount)} USDC: the total minus ours. How it splits between them stays private.`, tone: "muted" as const }]
+      : []),
   ];
   if (participants.length === 0) {
     publicRows.unshift({ label: "Participants", value: "not captured by this recording", tone: "muted" });
   }
+  if (total && participants.length > 0) {
+    publicRows.splice(participants.length, 0, { label: "Other participants", value: "Any other joins are public too; only the total is readable", tone: "muted" });
+  }
   return { publicRows, norvaneRows };
+}
+
+/**
+ * Participants of the batch: from the recorded Joined events when present, otherwise from the
+ * joins recorded in each available run (real data, possibly not every participant).
+ */
+function withParticipants(finalize: Step, runs: RunFile[]): Step {
+  if (finalize.participants && finalize.participants.length > 0) return finalize;
+  const participants = runs.flatMap((r) => {
+    const join = r.steps.find((s) => s.kind === "deposit" && s.batchId === finalize.batchId && s.txHash);
+    const handle = join?.handles?.find((h) => /joined/i.test(h.label))?.handle;
+    return join && handle ? [{ address: getAddress(r.account), handle, txHash: join.txHash! }] : [];
+  });
+  return { ...finalize, participants };
 }

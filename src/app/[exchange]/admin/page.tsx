@@ -13,7 +13,7 @@ import { FundCard } from "@/components/FundCard";
 import { KeeperWatcher } from "@/components/KeeperWatcher";
 import { batchKey, useBatches } from "@/lib/batches";
 import { short, txUrl } from "@/lib/config";
-import { exchangeFrom, setCustody, type Exchange } from "@/lib/exchanges";
+import { custodyOf, EXCHANGES, exchangeFrom, setCustody, type Exchange } from "@/lib/exchanges";
 import { resetLedger, useLedger } from "@/lib/ledger";
 import { exportRun, useRun, type Step } from "@/lib/run";
 import { useExchange, useMounted } from "@/lib/use-exchange";
@@ -151,7 +151,7 @@ function BackOffice({ ex }: { ex: Exchange }) {
         </section>
 
         <section id="activity" className="panel">
-          <div className="panel-head"><h3>On-chain activity</h3>{run && <button className="btn btn-ghost btn-sm" onClick={() => exportRun(run)}>Export run.json</button>}</div>
+          <div className="panel-head"><h3>On-chain activity</h3>{run && <button className="btn btn-ghost btn-sm" onClick={() => exportRun(run, ex.id, Object.fromEntries(Object.values(EXCHANGES).flatMap((x) => { const c = custodyOf(x.id); return c ? [[c, x.name]] : []; })))}>Export run.json</button>}</div>
           <table className="table">
             <thead><tr><th>Time</th><th>Step</th><th>Signed by</th><th>Transaction</th></tr></thead>
             <tbody>

@@ -7,16 +7,24 @@ import { VisibilityTable } from "@/components/replay/VisibilityTable";
 import { short, txUrl } from "@/lib/config";
 import { buildReplay } from "@/lib/replay";
 import type { RunFile } from "@/lib/run";
-import recorded from "../../../data/run-2026-12-13.json";
+import run13 from "../../../data/run-2026-12-13.json";
+import run14 from "../../../data/run-2026-12-14-kestrel.json";
 
-const RUN = recorded as unknown as RunFile;
+// Real recorded runs, newest first. Each is replayed with the exchange that recorded it.
+const RUNS: { id: string; label: string; run: RunFile }[] = [
+  { id: "kestrel-722", label: "Kestrel · batch #722 · 14 Dec (two exchanges, vault snapshot)", run: run14 as unknown as RunFile },
+  { id: "norvane-692", label: "Norvane · batch #692 · 13 Dec", run: { ...(run13 as unknown as RunFile), exchange: "norvane" } },
+];
 
 /**
  * Guided replay of the recorded Sepolia run (spec: demo-replay). No wallet, no chain reads:
  * every value and link comes from the committed run file. Arrow keys step through the scenes.
  */
 export default function DemoPage() {
-  const { scenes, omitted } = useMemo(() => buildReplay(RUN), []);
+  const [runId, setRunId] = useState(RUNS[0].id);
+  const RUN = RUNS.find((r) => r.id === runId)!.run;
+  const others = RUNS.filter((r) => r.id !== runId).map((r) => r.run);
+  const { scenes, omitted, exchange } = useMemo(() => buildReplay(RUN, others), [RUN]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const go = useCallback((d: number) => setI((x) => Math.min(scenes.length - 1, Math.max(0, x + d))), [scenes.length]);
 
@@ -34,15 +42,19 @@ export default function DemoPage() {
 
   return (
     <>
+      <div className={`exchange ${exchange.theme}`}>
       <header className="xheader">
         <div className="xbrand">
-          <span className="xlogo" aria-hidden>N</span>
-          <span>Norvane</span>
+          <span className="xlogo" aria-hidden>{exchange.logo}</span>
+          <span>{exchange.name}</span>
         </div>
         <span className="replay-tag">Guided replay · recorded on Sepolia</span>
+        <select className="run-select" value={runId} onChange={(e) => { setRunId(e.target.value); setI(0); }} aria-label="Recorded run">
+          {RUNS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+        </select>
         <div className="xright">
           <a href="/" className="small">
-            Open the live app
+            Demo hub
           </a>
         </div>
       </header>
@@ -75,15 +87,15 @@ export default function DemoPage() {
 
         <div className="replay-grid">
           <section>
-            <p className="eyebrow">What Alex sees</p>
-            <CustomerMock screen={scene.customer} />
+            <p className="eyebrow">What {exchange.customer.split(" ")[0]} sees</p>
+            <CustomerMock screen={scene.customer} exchange={exchange.name} customer={exchange.customer} logo={exchange.logo} />
           </section>
           <section>
-            <HoodCard scene={scene} run={RUN} />
+            <HoodCard scene={scene} run={RUN} exchange={exchange.name} />
           </section>
         </div>
 
-        {scene.visibility && <VisibilityTable visibility={scene.visibility} />}
+        {scene.visibility && <VisibilityTable visibility={scene.visibility} exchange={exchange.name} />}
 
         {last && omitted.length > 0 && (
           <p className="small muted footnote">
@@ -96,10 +108,11 @@ export default function DemoPage() {
           </p>
         )}
         <p className="footer">
-          Norvane Exchange is fictional. Every transaction above is real, recorded on Sepolia with Zama SDK 3.9.2. Use ← → to
+          Norvane and Kestrel are fictional exchanges. Every transaction above is real, recorded on Sepolia with Zama SDK 3.9.2. Use ← → to
           navigate.
         </p>
       </main>
+      </div>
     </>
   );
 }

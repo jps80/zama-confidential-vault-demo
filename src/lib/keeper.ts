@@ -123,7 +123,6 @@ export async function discoverBatchSteps(
       });
     }
     // Who shared the batch: the public total hides each amount only if there are several.
-    // Batches open about hourly, so 10k blocks (~33 h) before the join covers the whole batch.
     let participants: Participant[] | undefined;
     try {
       const joined = await client.getContractEvents({
@@ -131,7 +130,8 @@ export async function discoverBatchSteps(
         abi: BATCHER_ABI,
         eventName: "Joined",
         args: { batchId: batch.batchId },
-        fromBlock: fromBlock > 10_000n ? fromBlock - 10_000n : 0n,
+        // Public RPCs cap log ranges: batches open about hourly, so 2,000 blocks (~6.5 h) is plenty.
+        fromBlock: fromBlock > 2_000n ? fromBlock - 2_000n : 0n,
         toBlock: log.blockNumber,
       });
       participants = participantsFrom(joined);

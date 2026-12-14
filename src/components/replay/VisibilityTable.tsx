@@ -1,11 +1,11 @@
 import type { ViewRow, Visibility } from "@/lib/replay";
 
 /** The same values, seen by anyone on-chain and by Norvane (spec: batch-visibility). */
-export function VisibilityTable({ visibility }: { visibility: Visibility }) {
+export function VisibilityTable({ visibility, exchange }: { visibility: Visibility; exchange: string }) {
   return (
     <section className="vis">
       <Column title="What anyone sees on-chain" hint="Etherscan, a competitor, a front-runner" rows={visibility.publicRows} kind="public" />
-      <Column title="What Norvane sees" hint="With its own custody key" rows={visibility.norvaneRows} kind="norvane" />
+      <Column title={`What ${exchange} sees`} hint="With its own custody key" rows={visibility.norvaneRows} kind="norvane" />
     </section>
   );
 }

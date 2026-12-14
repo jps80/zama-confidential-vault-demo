@@ -33,7 +33,9 @@ export function Participants({ batch, custody, client, permitContracts, decimals
         abi: BATCHER_ABI,
         eventName: "Joined",
         args: { batchId: batch.batchId },
-        fromBlock: from > 10_000n ? from - 10_000n : 0n,
+        // Bounded range: public RPCs refuse large log queries. A batch spans about an hour.
+        fromBlock: from > 2_000n ? from - 2_000n : 0n,
+        toBlock: from + 2_000n,
       });
       return participantsFrom(logs);
     },

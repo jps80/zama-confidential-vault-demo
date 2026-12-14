@@ -248,7 +248,7 @@ details[open] summary { margin-bottom: 8px; }
 @media (max-width: 960px) { .replay-grid { grid-template-columns: 1fr; } .replay-head { flex-direction: column; align-items: flex-start; } }
 
 .mock { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); position: relative; }
-.mock-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #07090e; border-bottom: 1px solid var(--line); }
+.mock-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--header-bg); border-bottom: 1px solid var(--line); }
 .xlogo.sm { width: 22px; height: 22px; font-size: 0.75rem; border-radius: 6px; }
 .mock-user { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
 .mock-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 360px; position: relative; }
@@ -285,7 +285,8 @@ details[open] summary { margin-bottom: 8px; }
 .vis-col dl { margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
 .vis-row { display: grid; grid-template-columns: 210px 1fr; gap: 10px; align-items: baseline; }
 .vis-row dt { color: var(--muted); font-size: 0.84rem; }
-.vis-row dd { margin: 0; word-break: break-all; }
+.vis-row dd { margin: 0; overflow-wrap: anywhere; }
+.vis-row dd.mono { word-break: break-all; }
 .tone-secret { color: #ff8a8a; }
 .tone-public { color: var(--ink); font-weight: 600; }
 .tone-clear { color: var(--brand); font-weight: 700; }
@@ -348,3 +349,4 @@ details[open] summary { margin-bottom: 8px; }
 .sys { font-size: 0.76rem; font-weight: 600; }
 .sys.on { color: var(--ok); }
 .sys.off { color: var(--warn); }
+.run-select { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 0.8rem; max-width: 360px; }

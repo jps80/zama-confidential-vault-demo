@@ -6,14 +6,14 @@ const STAGES = ["Subscribed", "In batch", "Settled", "Active"];
  * The Norvane screen as Alex saw it at this point of the recorded run. Static: same look as the
  * live app, but no ledger or chain reads (spec: demo-replay, design D3).
  */
-export function CustomerMock({ screen }: { screen: CustomerScreen }) {
+export function CustomerMock({ screen, exchange, customer, logo }: { screen: CustomerScreen; exchange: string; customer: string; logo: string }) {
   return (
     <div className="mock">
       <div className="mock-bar">
-        <span className="xlogo sm" aria-hidden>N</span>
-        <b>Norvane</b>
+        <span className="xlogo sm" aria-hidden>{logo}</span>
+        <b>{exchange}</b>
         <span className="muted small">{screen.view === "earn" || screen.view === "processing" ? "Earn" : "Assets"}</span>
-        <span className="mock-user">Alex Morgan</span>
+        <span className="mock-user">{customer}</span>
       </div>
 
       {(screen.view === "earn" || screen.view === "processing") && (
@@ -21,7 +21,7 @@ export function CustomerMock({ screen }: { screen: CustomerScreen }) {
           <div className="row-start">
             <span className="token-icon" aria-hidden>$</span>
             <div>
-              <b>Confidential USDC Vault</b>
+              <b>USDC Private Yield</b>
               <p className="muted small">USDC · Flexible · Powered by Zama</p>
             </div>
           </div>
@@ -43,7 +43,7 @@ export function CustomerMock({ screen }: { screen: CustomerScreen }) {
               <div className="spinner" aria-hidden />
               <b>Processing your subscription</b>
               <p className="small muted">
-                Norvane is placing your order on-chain from its custody. Your amount is encrypted before it leaves the exchange.
+                {exchange} is placing your order. Your amount is encrypted before it leaves {exchange}.
               </p>
             </div>
           )}
@@ -53,7 +53,7 @@ export function CustomerMock({ screen }: { screen: CustomerScreen }) {
       {screen.view === "position" && (
         <div className="mock-body">
           <div className="row">
-            <b>Confidential USDC Vault</b>
+            <b>USDC Private Yield</b>
             <span className={`status ${screen.status === "Active" ? "status-ok" : "status-wait"}`}>{screen.status}</span>
           </div>
           <p className="mono big">{screen.amount ?? "—"} USDC</p>
@@ -71,8 +71,8 @@ export function CustomerMock({ screen }: { screen: CustomerScreen }) {
           <div className="privacy">
             <p className="eyebrow">Privacy details</p>
             <ul>
-              <li>Your amount is encrypted on-chain. Only Norvane can read it.</li>
-              <li>Norvane placed your order from its custody, pooled with other customers.</li>
+              <li>Your amount is encrypted on-chain. Only {exchange} can read it.</li>
+              <li>{exchange} placed your order from its custody, pooled with other customers.</li>
               <li>Only the total of each settlement batch is made public.</li>
             </ul>
           </div>
