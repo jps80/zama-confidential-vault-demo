@@ -1,12 +1,13 @@
 "use client";
 
 import type { Address } from "viem";
+import type { Exchange } from "@/lib/exchanges";
 import type { useRecorder } from "@/lib/recorder";
 import type { VaultDetails } from "@/lib/vault-details";
-import { Explainer } from "./Explainer";
 import { SubscribePanel } from "./SubscribePanel";
 
 interface Props {
+  ex: Exchange;
   details?: VaultDetails;
   detailsError?: Error;
   custody?: Address;
@@ -15,18 +16,13 @@ interface Props {
   onViewPosition: () => void;
 }
 
-/** Norvane Earn: the confidential vault as a product. No wallet or contract vocabulary. */
-export function EarnView({ details, detailsError, custody, custodyReady, recorder, onViewPosition }: Props) {
+/** The exchange's Earn page: one product, the confidential USDC vault. */
+export function EarnView({ ex, details, detailsError, custody, custodyReady, recorder, onViewPosition }: Props) {
   return (
     <div className="page">
-      <section className="hero">
-        <div>
-          <p className="eyebrow">Norvane Earn</p>
-          <h1>Earn on your stablecoins. Keep your position private.</h1>
-          <p className="muted">
-            Our first confidential product: on-chain yield where nobody outside Norvane can see how much you put in.
-          </p>
-        </div>
+      <section className="earn-hero">
+        <h1>{ex.name} Earn</h1>
+        <p className="muted">Put idle stablecoins to work. Redeem anytime.</p>
       </section>
 
       <section className="panel product">
@@ -34,48 +30,39 @@ export function EarnView({ details, detailsError, custody, custodyReady, recorde
           <div className="row-start">
             <span className="token-icon" aria-hidden>$</span>
             <div>
-              <h2>Confidential USDC Vault</h2>
-              <p className="muted small">USDC · Flexible · Powered by Zama</p>
+              <h2>USDC Private Yield</h2>
+              <p className="muted small">Flexible · Confidential · Powered by Zama</p>
             </div>
             <span className="badge badge-ok">New</span>
           </div>
           {detailsError && <p className="error">This product is temporarily unavailable.</p>}
           <dl className="terms">
-            <div>
-              <dt>Estimated APY</dt>
-              <dd>— <span className="muted small">testnet</span></dd>
-            </div>
-            <div>
-              <dt>Asset</dt>
-              <dd>USDC</dd>
-            </div>
-            <div>
-              <dt>Lock-up</dt>
-              <dd>None</dd>
-            </div>
-            <div>
-              <dt>Your amount on-chain</dt>
-              <dd>Encrypted</dd>
-            </div>
+            <div><dt>Est. APY</dt><dd>— <span className="muted small">testnet</span></dd></div>
+            <div><dt>Asset</dt><dd>USDC</dd></div>
+            <div><dt>Lock-up</dt><dd>None</dd></div>
+            <div><dt>Your position on-chain</dt><dd>Private</dd></div>
           </dl>
-          <h4>Why it is private</h4>
           <ul className="bullets">
-            <li>Your USDC is pooled with other subscribers and deposited into an on-chain yield vault.</li>
-            <li>Amounts are encrypted with Zama&apos;s confidential technology: nobody outside Norvane can see how much you, or Norvane, put in.</li>
-            <li>Only the total of each settlement batch is public. You receive vault shares in your Norvane account.</li>
+            <li>Earn on-chain yield from an audited lending vault.</li>
+            <li>Your amount stays private: nobody outside {ex.name} can see it.</li>
+            <li>Redeem anytime; redemptions settle in batches.</li>
           </ul>
-          {details && <p className="muted small">Underlying vault: {details.name}</p>}
         </div>
         <div className="product-action">
           {details ? (
-            <SubscribePanel details={details} custody={custody} custodyReady={custodyReady} recorder={recorder} onViewPosition={onViewPosition} />
+            <SubscribePanel ex={ex} details={details} custody={custody} custodyReady={custodyReady} recorder={recorder} onViewPosition={onViewPosition} />
           ) : (
             <p className="muted small">Loading…</p>
           )}
         </div>
       </section>
 
-      <Explainer />
+      <section className="panel faq">
+        <div className="panel-head"><h3>Frequently asked</h3></div>
+        <details className="pad"><summary>Who can see how much I invested?</summary><p className="small muted">Only {ex.name}. On-chain, amounts are encrypted with Zama&apos;s confidential computing technology. Only the total of each settlement batch, across all participants, is public.</p></details>
+        <details className="pad"><summary>When does my position start earning?</summary><p className="small muted">Subscriptions are grouped and settled in batches, usually within the hour.</p></details>
+        <details className="pad"><summary>How do I get my money back?</summary><p className="small muted">Before settlement you can cancel at no cost. After settlement, redeem anytime from Assets; redemptions also settle in batches.</p></details>
+      </section>
     </div>
   );
 }

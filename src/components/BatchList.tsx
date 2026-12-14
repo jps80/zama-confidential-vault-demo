@@ -43,7 +43,7 @@ export function BatchList(props: Props) {
 
 const STAGES = ["Queued", "Sent to the vault", "Settled", "Shares delivered"] as const;
 
-function BatchRow({ batch, details, account, canWrite, permitContracts, recorder }: Props & { batch: StoredBatch }) {
+export function BatchRow({ batch, details, account, canWrite, permitContracts, recorder }: Props & { batch: StoredBatch }) {
   const client = recorder.client as PublicClient | undefined;
   const now = useWallClock();
   const { read, remaining, paidOut, claimPending } = useBatchProgress(batch, account, permitContracts);

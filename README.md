@@ -1,21 +1,23 @@
-# Norvane Exchange × Zama Confidential Vaults
+# Two exchanges × Zama Confidential Vaults
 
 > Hosted app: _TBD_ · Video: _TBD_
 
-**Norvane Exchange** is a fictional centralized exchange. It offers its customers stablecoin yield ("Earn") through Zama Confidential Vaults on Sepolia. A customer subscribes in the exchange app. The exchange places the order from its omnibus custody address with an encrypted amount, and only each settlement batch's total is ever decrypted.
+Two fictional centralized exchanges, **Norvane** and **Kestrel**, offer their customers stablecoin yield ("Earn") through the **same** Zama Confidential Vault on Sepolia. Customers subscribe, cancel and redeem in each exchange's app. Each exchange places the orders from its own omnibus custody address, with encrypted amounts. Only each settlement batch's total is ever decrypted, and each exchange can read only its own positions.
 
 ## Partner and what was adapted
 
-- **Partner: an exchange with omnibus custody.**
-  - Customers never sign on-chain. The exchange signs every step from one custody address and keeps the per-customer split in its internal ledger.
-  - Confidentiality protects the exchange's own flows (how much it allocates, and when) from competitors and front-runners. It also keeps customers' positions off the public chain.
-- **A product, not a console.** The app is what a Norvane customer sees, built for a 5 to 10 minute partner demo:
-  - Earn: the confidential product and the subscription.
-  - Assets: the balance and the positions.
-  - Position detail: status from the real batch, plus a customer-language **Privacy details** block linked to the real transactions.
-- **MetaMask stands in for the custody signer.** In production, Norvane's MPC/HSM custody would sign. The presenter connects MetaMask in a footer **Demo settings** drawer. The same drawer holds prefund, the omnibus balance reveal, fallback batch actions and the run export.
-- **Guided replay (`/demo`).** A wallet-free, step-by-step replay of the recorded Sepolia run. It shows the customer's screen next to an "Under the hood" card: who signed, who can see it, what Zama's technology did, the transaction, and the ACL checks recorded on-chain.
-- **Simulated vs real.** Customer balances live in a simulated ledger (labelled "Demo account"). Every on-chain step is a real Sepolia transaction.
+- **Partner type:** exchange, with omnibus custody. Customers never sign on-chain. They authorise orders in the exchange app, and the exchange's custody signs. The second exchange exists to prove isolation: both use the same vault and the same batches, and neither can read the other.
+- **Customer apps** (`/norvane`, `/kestrel`): two distinct brands, with Earn, Assets, subscribe, cancel (before the batch is sent) and redeem (through the vault's redeem batch). There is no technical wording; balances come from a simulated ledger, labelled as such.
+- **Back-office per exchange** (`/<exchange>/admin`): this is where the exchange sees Zama's value. It shows:
+  - the custody signer;
+  - the treasury, with balances encrypted on-chain and decrypted with the exchange's own permit;
+  - the yield vault's public state;
+  - every batch with all its participants: its own amounts decrypted, the other exchange's amounts encrypted, with a **live ACL check proving no access**;
+  - the customer ledger reconciled against the on-chain position;
+  - the on-chain activity, with who signed each step.
+- **MetaMask** stands in for each exchange's custody signer (MPC/HSM in production). Use one MetaMask account per exchange.
+- **Demo mode** (`/demo`): a wallet-free, step-by-step replay of a recorded Sepolia run, with each transaction linked.
+- **Previous single-exchange version:** branch `backup/v1-norvane-replay`.
 
 ## Run it
 
@@ -25,7 +27,7 @@ cp .env.example .env.local   # optional: every variable has a Sepolia default
 npm run dev                  # http://localhost:3000
 ```
 
-You need Node 20+ and, for live steps, MetaMask on Sepolia with some Sepolia ETH. Open **Demo settings** (footer) to connect the custody signer. If the omnibus has no cUSDC, use **Prefund**. The relayer is reached through the same-origin proxy at `/api/relayer`. On Sepolia it needs no API key.
+You need Node 20+ and, for live steps, MetaMask on Sepolia with two funded accounts, one per exchange. Open `/` to choose an exchange. In each back-office, connect that exchange's account. For Kestrel the first time, click "Use it as Kestrel custody". Use **Prefund** if the custody has no cUSDC. The relayer is reached through the same-origin proxy at `/api/relayer`. On Sepolia it needs no API key.
 
 ## Versions, addresses and the recorded run
 

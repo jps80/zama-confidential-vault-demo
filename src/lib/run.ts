@@ -17,6 +17,7 @@ export type StepKind =
   | "permit"
   | "reveal-asset"
   | "deposit"
+  | "redeem"
   | "dispatch"
   | "finalize"
   | "claim"
