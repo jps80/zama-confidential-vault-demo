@@ -116,7 +116,10 @@ export function buildReplay(run: RunFile, others: RunFile[] = []): ReplayModel {
   const claim = step("claim", (s) => inBatch(s) && s.sentBy === "keeper") ?? step("claim", inBatch);
   const reconcile = [...run.steps].reverse().find((s) => s.kind === "reveal-share" && s.revealed && s.revealed.value !== "0");
   const amount = depositAmount(run, join);
-  const shares = reconcile?.revealed?.value;
+  /** Whole share balance the exchange decrypted (may include earlier batches). */
+  const balance = reconcile?.revealed?.value;
+  /** Shares this batch delivered: deposit × public rate. Only known when the deposit amount is. */
+  const shares = deliveredShares(finalize, amount);
   const waitMin = minutes(join?.at, dispatch?.at);
   const totalMin = minutes(join?.at, claim?.at);
   const shieldAmount = shield?.publicValues?.[0]?.value.replace(/USDCMock/, "USDC");
@@ -292,7 +295,7 @@ export function buildReplay(run: RunFile, others: RunFile[] = []): ReplayModel {
         zama: [
           "Zama's key-management network checks on-chain that Norvane is allowed on the value.",
           "It re-encrypts the result to a key held only by Norvane, which decrypts it locally.",
-          `Norvane then allocates the shares to Alex in its own ledger${shares ? ` (${shares} shares)` : ""}.`,
+          `Norvane then allocates the shares from this batch to Alex in its own ledger${shares ? ` (${shares} shares)` : ""}${balance ? `; its total share balance is now ${balance}` : ""}.`,
         ],
       },
     },
@@ -317,7 +320,7 @@ export function buildReplay(run: RunFile, others: RunFile[] = []): ReplayModel {
           { label: "Public decryption allowed?", value: aclSays(claim, handleOf(claim, /balance/i), "public") === false ? "No (checked on-chain)" : "—", tone: "public" },
         ],
         norvaneRows: [
-          { label: "Norvane's vault share balance", value: shares ? `${shares} vault shares` : "readable by Norvane", tone: "clear" },
+          { label: "Norvane's vault share balance", value: balance ? `${balance} vault shares (all its positions)` : "readable by Norvane", tone: "clear" },
           { label: "Norvane allowed to decrypt?", value: aclSays(claim, handleOf(claim, /balance/i), run.account) === true ? "Yes (checked on-chain)" : "—", tone: "clear" },
         ],
       },
@@ -355,6 +358,15 @@ export function buildReplay(run: RunFile, others: RunFile[] = []): ReplayModel {
     recordedOn: run.startedAt,
     exchange: { id: ex.id, name: ex.name, logo: ex.logo, theme: ex.theme, customer: ex.customer.name },
   };
+}
+
+/** Shares delivered for this deposit: amount × rate, scaled from asset to share decimals. */
+function deliveredShares(finalize: Step | undefined, amount?: string): string | undefined {
+  const raw = finalize?.publicValues?.find((v) => v.label.startsWith("Exchange rate"))?.value;
+  const v = finalize?.vault;
+  if (!raw || !amount || !v) return undefined;
+  const n = (Number(amount) * Number(raw) * 10 ** v.assetDecimals) / 10 ** v.shareDecimals;
+  return Number.isFinite(n) && n > 0 ? String(Math.round(n * 1e6) / 1e6) : undefined;
 }
 
 /** The batch rate as a reader can check it: shares per USDC from the run, plus the raw fixed-point value. */

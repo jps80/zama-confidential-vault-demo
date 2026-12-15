@@ -279,6 +279,19 @@
         }
       ],
       "id": "6-claim"
+    },
+    {
+      "kind": "reveal-share",
+      "onChain": false,
+      "from": "0x25D837A43b70F517CB9a437f93d47d3A136970a9",
+      "sentBy": "user",
+      "revealed": {
+        "label": "Omnibus cgtusdcf balance",
+        "value": "102",
+        "symbol": "cgtusdcf"
+      },
+      "at": "2026-12-15T17:39:11.119Z",
+      "id": "7-reveal-share"
     }
   ],
   "exchange": "norvane",

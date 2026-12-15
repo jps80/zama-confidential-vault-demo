@@ -297,6 +297,19 @@
         }
       ],
       "id": "6-claim"
+    },
+    {
+      "kind": "reveal-share",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "revealed": {
+        "label": "Omnibus cgtusdcf balance",
+        "value": "266",
+        "symbol": "cgtusdcf"
+      },
+      "at": "2026-12-15T17:37:59.366Z",
+      "id": "7-reveal-share"
     }
   ],
   "exchange": "kestrel",
