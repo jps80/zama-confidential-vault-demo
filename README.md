@@ -40,7 +40,13 @@ You need Node 20+ and, for live steps, MetaMask on Sepolia with two funded accou
   - Share token: `0x16F928eb87505eDD08554aa8B28c30f46F7B0c66`
   - ERC-4626 vault: `0xAbca19eaBB28E7Af4D4497916e3212E705Bbed59`
 - FHEVM ACL (Sepolia preset): `0xf0Ffdc93b7E186bC2f8CB3dAA75D86d1930A433D`
-- Recorded run (13 Dec 2026, batch #692): `data/run-2026-12-13.json`
+- Recorded runs (`data/`):
+  - **15 Dec 2026, batch #740: Norvane and Kestrel in the same batch** (`run-2026-12-15-*-batch740.json`). It is replayed in `/demo`.
+    - Norvane custody `0x25D8…70a9`: join `0x5b013c12b7ead8b31d5c0e105136f6ac9182f7c6674cc940dc2485b486344218`.
+    - Kestrel custody `0x4b50…f001`: join `0x63c79960aa65a5e616bcc5751204f723573f595091dc4ca64aa02267a10626fe`.
+    - Zama keeper: dispatch `0x52f48cdb1019dd3cff29a7280499350e894ac59bb16b95fa38f4d1f80acc63dc`, finalize `0xbd46246d85787e40f415504ace4a2b0ee4f59825c400c126e150f6a534780ed0` (public batch total 55 USDC; vault 497,742.83 → 497,797.83 USDC), claim `0x85a6623907868d5c1c005e11f893613159b08795ecef9b7c70c5fdd0228f294b`.
+  - 14 Dec 2026, batch #722, account `0x25D8…70a9` (`run-2026-12-14-kestrel.json`).
+  - 13 Dec 2026, batch #692, account `0x4b50…f001`, single-exchange version (`run-2026-12-13.json`). Its transactions are in the table below.
 
 | Step | Sent by | Transaction |
 |------|---------|-------------|

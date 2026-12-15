@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "app": "quillow-wallet",
+  "chainId": 11155111,
+  "sdkVersion": "3.9.2",
+  "account": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+  "addresses": {
+    "depositBatcher": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+    "redeemBatcher": "0x348c6057d679C5F6Fab034d38872E40394B06849",
+    "acl": "0xf0Ffdc93b7E186bC2f8CB3dAA75D86d1930A433D",
+    "asset": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639",
+    "share": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66",
+    "erc4626": "0xAbca19eaBB28E7Af4D4497916e3212E705Bbed59"
+  },
+  "startedAt": "2026-12-15T17:01:05.952Z",
+  "steps": [
+    {
+      "kind": "permit",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "at": "2026-12-15T17:01:05.952Z",
+      "id": "1-permit"
+    },
+    {
+      "kind": "reveal-asset",
+      "onChain": false,
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "sentBy": "user",
+      "revealed": {
+        "label": "Omnibus cUSDCMock balance",
+        "value": "56",
+        "symbol": "cUSDCMock"
+      },
+      "at": "2026-12-15T17:01:10.098Z",
+      "id": "2-reveal-asset"
+    },
+    {
+      "kind": "deposit",
+      "onChain": true,
+      "txHash": "0x63c79960aa65a5e616bcc5751204f723573f595091dc4ca64aa02267a10626fe",
+      "blockNumber": "12344106",
+      "at": "2026-12-15T17:02:36.000Z",
+      "from": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+      "to": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639",
+      "sentBy": "user",
+      "batchId": "740",
+      "handles": [
+        {
+          "label": "Amount joined by the omnibus",
+          "handle": "0x1f81b50af7456e129d1558c59af925c5294ea9e9ebff0000000000aa36a70500",
+          "contract": "0x3bF788Df17883354e36ce484666AEDF480eC830E"
+        },
+        {
+          "label": "Omnibus deposit in batch #740",
+          "handle": "0xd64dae99169ebde1c851945b90efdd7b58e1f09fb2ff0000000000aa36a70500",
+          "contract": "0x3bF788Df17883354e36ce484666AEDF480eC830E"
+        },
+        {
+          "label": "Batch #740 total (all depositors)",
+          "handle": "0xff2965a76c286527ba279e46d015ea0f9a1a7639f4ff0000000000aa36a70500",
+          "contract": "0x3bF788Df17883354e36ce484666AEDF480eC830E"
+        }
+      ],
+      "acl": [
+        {
+          "handle": "0x1f81b50af7456e129d1558c59af925c5294ea9e9ebff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "Exchange custody (omnibus)",
+          "allowed": true
+        },
+        {
+          "handle": "0x1f81b50af7456e129d1558c59af925c5294ea9e9ebff0000000000aa36a70500",
+          "subject": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+          "subjectLabel": "Deposit batcher",
+          "allowed": true
+        },
+        {
+          "handle": "0x1f81b50af7456e129d1558c59af925c5294ea9e9ebff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        },
+        {
+          "handle": "0xd64dae99169ebde1c851945b90efdd7b58e1f09fb2ff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "Exchange custody (omnibus)",
+          "allowed": true
+        },
+        {
+          "handle": "0xd64dae99169ebde1c851945b90efdd7b58e1f09fb2ff0000000000aa36a70500",
+          "subject": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+          "subjectLabel": "Deposit batcher",
+          "allowed": true
+        },
+        {
+          "handle": "0xd64dae99169ebde1c851945b90efdd7b58e1f09fb2ff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        },
+        {
+          "handle": "0xff2965a76c286527ba279e46d015ea0f9a1a7639f4ff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "Exchange custody (omnibus)",
+          "allowed": true
+        },
+        {
+          "handle": "0xff2965a76c286527ba279e46d015ea0f9a1a7639f4ff0000000000aa36a70500",
+          "subject": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+          "subjectLabel": "Deposit batcher",
+          "allowed": true
+        },
+        {
+          "handle": "0xff2965a76c286527ba279e46d015ea0f9a1a7639f4ff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        }
+      ],
+      "id": "3-deposit"
+    },
+    {
+      "kind": "dispatch",
+      "onChain": true,
+      "txHash": "0x52f48cdb1019dd3cff29a7280499350e894ac59bb16b95fa38f4d1f80acc63dc",
+      "blockNumber": "12344205",
+      "at": "2026-12-15T17:23:00.000Z",
+      "from": "0xA90b53dD02b09eb978764AC136A6C59326BF78B7",
+      "to": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "sentBy": "keeper",
+      "batchId": "740",
+      "handles": [
+        {
+          "label": "Batch #740 total (all depositors)",
+          "handle": "0x6341c84b1aa39f7958b2c647e44cde39a5bb8e5b17ff0000000000aa36a70500",
+          "contract": "0x3bF788Df17883354e36ce484666AEDF480eC830E"
+        },
+        {
+          "label": "Batch #740 total being unwrapped (unwrap request)",
+          "handle": "0xad66032e2e2391cc6d198daa1b95aca2ec219abba8ff0000000000aa36a70500",
+          "contract": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639"
+        }
+      ],
+      "acl": [
+        {
+          "handle": "0x6341c84b1aa39f7958b2c647e44cde39a5bb8e5b17ff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "Exchange (omnibus)",
+          "allowed": false
+        },
+        {
+          "handle": "0x6341c84b1aa39f7958b2c647e44cde39a5bb8e5b17ff0000000000aa36a70500",
+          "subject": "0x3bF788Df17883354e36ce484666AEDF480eC830E",
+          "subjectLabel": "Deposit batcher",
+          "allowed": true
+        },
+        {
+          "handle": "0x6341c84b1aa39f7958b2c647e44cde39a5bb8e5b17ff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        },
+        {
+          "handle": "0xad66032e2e2391cc6d198daa1b95aca2ec219abba8ff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "Exchange (omnibus)",
+          "allowed": false
+        },
+        {
+          "handle": "0xad66032e2e2391cc6d198daa1b95aca2ec219abba8ff0000000000aa36a70500",
+          "subject": "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639",
+          "subjectLabel": "cUSDCMock contract",
+          "allowed": true
+        },
+        {
+          "handle": "0xad66032e2e2391cc6d198daa1b95aca2ec219abba8ff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": true
+        }
+      ],
+      "id": "4-dispatch"
+    },
+    {
+      "kind": "finalize",
+      "onChain": true,
+      "txHash": "0xbd46246d85787e40f415504ace4a2b0ee4f59825c400c126e150f6a534780ed0",
+      "blockNumber": "12344215",
+      "at": "2026-12-15T17:25:00.000Z",
+      "from": "0x974b27af6914F9A5976c777d840ff5F406F3f828",
+      "to": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "sentBy": "keeper",
+      "batchId": "740",
+      "publicValues": [
+        {
+          "label": "Batch total, decrypted publicly by the KMS and checked on-chain",
+          "value": "55 cUSDCMock"
+        },
+        {
+          "label": "Exchange rate set for the batch (public)",
+          "value": "1000000000000"
+        },
+        {
+          "label": "Accounts that joined this batch (public)",
+          "value": "2"
+        }
+      ],
+      "participants": [
+        {
+          "address": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "handle": "0x1f81b50af7456e129d1558c59af925c5294ea9e9ebff0000000000aa36a70500",
+          "txHash": "0x63c79960aa65a5e616bcc5751204f723573f595091dc4ca64aa02267a10626fe"
+        },
+        {
+          "address": "0x25D837A43b70F517CB9a437f93d47d3A136970a9",
+          "handle": "0x4685e29d0ff807cc2cedeac24b0731481c1fbcbba8ff0000000000aa36a70500",
+          "txHash": "0x5b013c12b7ead8b31d5c0e105136f6ac9182f7c6674cc940dc2485b486344218"
+        }
+      ],
+      "vault": {
+        "before": {
+          "block": "12344214",
+          "totalAssets": "497742828992",
+          "totalSupply": "497742828992000000000000",
+          "wrapperShares": "354000000000000000000"
+        },
+        "after": {
+          "block": "12344215",
+          "totalAssets": "497797828992",
+          "totalSupply": "497797828992000000000000",
+          "wrapperShares": "409000000000000000000"
+        },
+        "assetDecimals": 6,
+        "shareDecimals": 18
+      },
+      "id": "5-finalize"
+    },
+    {
+      "kind": "claim",
+      "onChain": true,
+      "txHash": "0x85a6623907868d5c1c005e11f893613159b08795ecef9b7c70c5fdd0228f294b",
+      "blockNumber": "12344227",
+      "at": "2026-12-15T17:27:24.000Z",
+      "from": "0x974b27af6914F9A5976c777d840ff5F406F3f828",
+      "to": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "sentBy": "keeper",
+      "batchId": "740",
+      "handles": [
+        {
+          "label": "Shares delivered by this claim",
+          "handle": "0x411b1d2d6c315b8df91b9821b58492ab19a29003ceff0000000000aa36a70500",
+          "contract": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66"
+        },
+        {
+          "label": "Omnibus cgtusdcf balance",
+          "handle": "0x2b7f97a487e8b6327ec88119cd9ceef6218ae78e9aff0000000000aa36a70500",
+          "contract": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66"
+        }
+      ],
+      "acl": [
+        {
+          "handle": "0x411b1d2d6c315b8df91b9821b58492ab19a29003ceff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "Exchange (omnibus)",
+          "allowed": true
+        },
+        {
+          "handle": "0x411b1d2d6c315b8df91b9821b58492ab19a29003ceff0000000000aa36a70500",
+          "subject": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66",
+          "subjectLabel": "cgtusdcf contract",
+          "allowed": true
+        },
+        {
+          "handle": "0x411b1d2d6c315b8df91b9821b58492ab19a29003ceff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        },
+        {
+          "handle": "0x2b7f97a487e8b6327ec88119cd9ceef6218ae78e9aff0000000000aa36a70500",
+          "subject": "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+          "subjectLabel": "Exchange (omnibus)",
+          "allowed": true
+        },
+        {
+          "handle": "0x2b7f97a487e8b6327ec88119cd9ceef6218ae78e9aff0000000000aa36a70500",
+          "subject": "0x16F928eb87505eDD08554aa8B28c30f46F7B0c66",
+          "subjectLabel": "cgtusdcf contract",
+          "allowed": true
+        },
+        {
+          "handle": "0x2b7f97a487e8b6327ec88119cd9ceef6218ae78e9aff0000000000aa36a70500",
+          "subject": "public",
+          "subjectLabel": "Anyone (public decryption)",
+          "allowed": false
+        }
+      ],
+      "id": "6-claim"
+    }
+  ],
+  "exchange": "kestrel",
+  "labels": {
+    "0x4b50A438F47Bc8CDd95326D8266187DCda52f001": "Kestrel",
+    "0x25D837A43b70F517CB9a437f93d47d3A136970a9": "Norvane"
+  }
+}

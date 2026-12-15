@@ -250,7 +250,7 @@ export function buildReplay(run: RunFile, others: RunFile[] = []): ReplayModel {
           ...rateValue(finalize, amount, shares),
         ],
       },
-      visibility: finalize && settleVisibility(run, withParticipants(finalize, [run, ...others]), amount),
+      visibility: finalize && settleVisibility(run, withParticipants(finalize, [run, ...others]), amount, !finalize.participants?.length),
     },
     {
       id: "deliver",
@@ -373,7 +373,7 @@ function aclSays(step: Step, handle: string | undefined, subject: string): boole
 }
 
 /** Settle: every participant as the public sees it (a handle) and as Norvane sees it. */
-function settleVisibility(run: RunFile, finalize: Step, amount?: string): Visibility {
+function settleVisibility(run: RunFile, finalize: Step, amount?: string, reconstructed = false): Visibility {
   const total = finalize.publicValues?.find((v) => v.label.startsWith("Batch total"))?.value.replace(/c?USDCMock/, "USDC");
   const participants = finalize.participants ?? [];
   const publicRows: ViewRow[] = [
@@ -395,7 +395,7 @@ function settleVisibility(run: RunFile, finalize: Step, amount?: string): Visibi
   if (participants.length === 0) {
     publicRows.unshift({ label: "Participants", value: "not captured by this recording", tone: "muted" });
   }
-  if (total && participants.length > 0) {
+  if (reconstructed && total && participants.length > 0) {
     publicRows.splice(participants.length, 0, { label: "Other participants", value: "Any other joins are public too; only the total is readable", tone: "muted" });
   }
   return { publicRows, norvaneRows };

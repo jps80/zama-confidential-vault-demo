@@ -7,14 +7,16 @@ import { VisibilityTable } from "@/components/replay/VisibilityTable";
 import { short, txUrl } from "@/lib/config";
 import { buildReplay } from "@/lib/replay";
 import type { RunFile } from "@/lib/run";
-import run13 from "../../../data/run-2026-12-13.json";
-import run14 from "../../../data/run-2026-12-14-kestrel.json";
+import kestrel740 from "../../../data/run-2026-12-15-kestrel-batch740.json";
+import norvane740 from "../../../data/run-2026-12-15-norvane-batch740.json";
 
 // Real recorded runs, newest first. Each is replayed with the exchange that recorded it.
+// Batch #740 (15 Dec): Norvane and Kestrel in the same batch. Replayed from Kestrel's side; Norvane's
+// run is passed along. Earlier runs (#692, #722) are kept in data/ and listed in the README.
 const RUNS: { id: string; label: string; run: RunFile }[] = [
-  { id: "kestrel-722", label: "Kestrel · batch #722 · 14 Dec (two exchanges, vault snapshot)", run: run14 as unknown as RunFile },
-  { id: "norvane-692", label: "Norvane · batch #692 · 13 Dec", run: { ...(run13 as unknown as RunFile), exchange: "norvane" } },
+  { id: "kestrel-740", label: "Kestrel · batch #740 · 15 Dec", run: kestrel740 as unknown as RunFile },
 ];
+const SUPPORTING: RunFile[] = [norvane740 as unknown as RunFile];
 
 /**
  * Guided replay of the recorded Sepolia run (spec: demo-replay). No wallet, no chain reads:
@@ -23,7 +25,7 @@ const RUNS: { id: string; label: string; run: RunFile }[] = [
 export default function DemoPage() {
   const [runId, setRunId] = useState(RUNS[0].id);
   const RUN = RUNS.find((r) => r.id === runId)!.run;
-  const others = RUNS.filter((r) => r.id !== runId).map((r) => r.run);
+  const others = [...RUNS.filter((r) => r.id !== runId).map((r) => r.run), ...SUPPORTING];
   const { scenes, omitted, exchange } = useMemo(() => buildReplay(RUN, others), [RUN]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const go = useCallback((d: number) => setI((x) => Math.min(scenes.length - 1, Math.max(0, x + d))), [scenes.length]);
@@ -49,9 +51,9 @@ export default function DemoPage() {
           <span>{exchange.name}</span>
         </div>
         <span className="replay-tag">Guided replay · recorded on Sepolia</span>
-        <select className="run-select" value={runId} onChange={(e) => { setRunId(e.target.value); setI(0); }} aria-label="Recorded run">
+        {RUNS.length > 1 && <select className="run-select" value={runId} onChange={(e) => { setRunId(e.target.value); setI(0); }} aria-label="Recorded run">
           {RUNS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-        </select>
+        </select>}
         <div className="xright">
           <a href="/" className="small">
             Demo hub

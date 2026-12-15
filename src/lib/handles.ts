@@ -24,12 +24,12 @@ export async function underlyingOf(client: PublicClient, token: Address): Promis
   return client.readContract({ address: token, abi: TOKEN_ABI, functionName: "underlying" });
 }
 
-export async function depositHandle(client: PublicClient, batcher: Address, batchId: bigint, account: Address): Promise<Hex> {
-  return client.readContract({ address: batcher, abi: BATCHER_ABI, functionName: "deposits", args: [batchId, account] });
+export async function depositHandle(client: PublicClient, batcher: Address, batchId: bigint, account: Address, blockNumber?: bigint): Promise<Hex> {
+  return client.readContract({ address: batcher, abi: BATCHER_ABI, functionName: "deposits", args: [batchId, account], blockNumber });
 }
 
-export async function totalDepositsHandle(client: PublicClient, batcher: Address, batchId: bigint): Promise<Hex> {
-  return client.readContract({ address: batcher, abi: BATCHER_ABI, functionName: "totalDeposits", args: [batchId] });
+export async function totalDepositsHandle(client: PublicClient, batcher: Address, batchId: bigint, blockNumber?: bigint): Promise<Hex> {
+  return client.readContract({ address: batcher, abi: BATCHER_ABI, functionName: "totalDeposits", args: [batchId], blockNumber });
 }
 
 export async function unwrapRequestIdOf(client: PublicClient, batcher: Address, batchId: bigint): Promise<Hex> {

@@ -28,12 +28,14 @@ export async function checkAcl(
   handle: Hex,
   subjects: { address: Address; label: string }[],
   includePublic = true,
+  /** Read at this block: public RPCs are load-balanced and a node can lag the receipt's block. */
+  blockNumber?: bigint,
 ): Promise<AclCheck[]> {
   if (ZERO_HANDLE.test(handle)) return [];
   const reads = subjects.map(async ({ address, label }): Promise<AclCheck> => {
     try {
       const { address: acl, abi, functionName, args } = persistAllowedContract(ACL_ADDRESS, handle, address);
-      const allowed = (await client.readContract({ address: acl, abi, functionName, args })) as boolean;
+      const allowed = (await client.readContract({ address: acl, abi, functionName, args, blockNumber })) as boolean;
       return { handle, subject: address, subjectLabel: label, allowed };
     } catch {
       return { handle, subject: address, subjectLabel: label, allowed: null };
@@ -48,6 +50,7 @@ export async function checkAcl(
             abi: PUBLIC_DECRYPT_ABI,
             functionName: "isAllowedForDecryption",
             args: [handle],
+            blockNumber,
           });
           return { handle, subject: "public", subjectLabel: "Anyone (public decryption)", allowed };
         } catch {

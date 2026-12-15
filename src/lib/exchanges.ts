@@ -31,7 +31,7 @@ export const EXCHANGES: Record<ExchangeId, Exchange> = {
     theme: "theme-norvane",
     logo: "N",
     customer: { name: "Alex Morgan", id: "NVX-204817" },
-    envCustody: env(process.env.NEXT_PUBLIC_NORVANE_CUSTODY) ?? "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
+    envCustody: env(process.env.NEXT_PUBLIC_NORVANE_CUSTODY) ?? "0x25D837A43b70F517CB9a437f93d47d3A136970a9",
   },
   kestrel: {
     id: "kestrel",
@@ -40,7 +40,7 @@ export const EXCHANGES: Record<ExchangeId, Exchange> = {
     theme: "theme-kestrel",
     logo: "K",
     customer: { name: "Sofia Ruiz", id: "KST-55102" },
-    envCustody: env(process.env.NEXT_PUBLIC_KESTREL_CUSTODY),
+    envCustody: env(process.env.NEXT_PUBLIC_KESTREL_CUSTODY) ?? "0x4b50A438F47Bc8CDd95326D8266187DCda52f001",
   },
 };
 

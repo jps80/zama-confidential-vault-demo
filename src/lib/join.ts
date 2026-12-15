@@ -26,8 +26,9 @@ export async function recordJoin(
     (log) => log.args.batchId === joined.batchId,
   );
   const [mine, total] = await Promise.all([
-    depositHandle(client, joined.batcher, joined.batchId, account),
-    totalDepositsHandle(client, joined.batcher, joined.batchId),
+    // Read at the join's block: a lagging RPC node would return the state before the join.
+    depositHandle(client, joined.batcher, joined.batchId, account, receipt.blockNumber),
+    totalDepositsHandle(client, joined.batcher, joined.batchId, receipt.blockNumber),
   ]);
   const subjects = [
     { address: account, label: "Exchange custody (omnibus)" },
@@ -38,7 +39,7 @@ export async function recordJoin(
     { label: `Omnibus ${direction} in batch #${joined.batchId}`, handle: mine, contract: joined.batcher },
     { label: `Batch #${joined.batchId} total (all depositors)`, handle: total, contract: joined.batcher },
   ];
-  const acl = (await Promise.all(handles.map((h) => checkAcl(client, h.handle, subjects)))).flat();
+  const acl = (await Promise.all(handles.map((h) => checkAcl(client, h.handle, subjects, true, receipt.blockNumber)))).flat();
   await recorder.recordTx(direction, txHash, { batchId: joined.batchId.toString(), handles, acl });
   return { batch: joined, blockNumber: receipt.blockNumber, txHash };
 }
