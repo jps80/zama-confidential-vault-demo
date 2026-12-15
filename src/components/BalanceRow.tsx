@@ -29,17 +29,25 @@ export function BalanceRow({ label, token, account, permitContracts, revealKind,
   const asked = useRef(false);
   const lastRecorded = useRef<bigint | undefined>(undefined);
 
-  // Record a reveal only when the user asked for it, and again only if the value changed.
+  // First reveal (permit just granted): record once the decrypted value arrives.
   useEffect(() => {
-    if (!asked.current || balance.data === undefined || balance.data === lastRecorded.current) return;
+    if (!asked.current || balance.data === undefined || lastRecorded.current !== undefined) return;
     lastRecorded.current = balance.data;
     onRevealed(revealKind, formatUnits(balance.data, token.decimals));
   }, [balance.data, onRevealed, revealKind, token.decimals]);
 
   const reveal = () => {
     asked.current = true;
-    if (!permit.data) grant.mutate(permitContracts);
-    else void balance.refetch();
+    if (!permit.data) {
+      grant.mutate(permitContracts);
+      return;
+    }
+    // Permit already held: the value may be cached and unchanged, so record from the click itself.
+    void balance.refetch().then((r) => {
+      if (r.data === undefined) return;
+      lastRecorded.current = r.data;
+      onRevealed(revealKind, formatUnits(r.data, token.decimals));
+    });
   };
 
   const shown = asked.current && balance.data !== undefined;
