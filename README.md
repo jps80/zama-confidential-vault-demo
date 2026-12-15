@@ -1,6 +1,6 @@
 # Two exchanges × Zama Confidential Vaults
 
-> **Hosted app:** https://zama-confidential-vault-demo.vercel.app · **Demo mode (no wallet):** https://zama-confidential-vault-demo.vercel.app/demo · **Video:** _TBD_
+> **Hosted app:** https://zama-confidential-vault-demo.vercel.app · **Demo mode (no wallet):** https://zama-confidential-vault-demo.vercel.app/demo · **Video:** _coming soon (link will be added here)_
 
 Two fictional centralized exchanges, **Norvane** and **Kestrel**, offer their customers stablecoin yield ("Earn") through the **same** Zama Confidential Vault on Sepolia. Customers subscribe, cancel and redeem in each exchange's app. Each exchange places the orders from its own omnibus custody address, with encrypted amounts. Only each settlement batch's total is ever decrypted, and each exchange can read only its own positions.
 
