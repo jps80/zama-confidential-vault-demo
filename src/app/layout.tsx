@@ -3,9 +3,9 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata = {
-  title: "Quillow Wallet · Confidential Yield",
+  title: "Norvane & Kestrel · Zama Confidential Vaults demo",
   description:
-    "Fictional wallet demo: stablecoin yield through Zama Confidential Vaults on Sepolia, with every access and decryption explained.",
+    "Two fictional exchanges offering stablecoin yield through the same Zama Confidential Vault on Sepolia; each sees only its own positions.",
 };
 
 // Per request: the wallet and SDK state only exist in the browser.
