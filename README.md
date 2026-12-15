@@ -45,6 +45,10 @@ You need Node 20+ and, for live steps, MetaMask on Sepolia with two funded accou
     - Norvane custody `0x25D8…70a9`: join `0x5b013c12b7ead8b31d5c0e105136f6ac9182f7c6674cc940dc2485b486344218`.
     - Kestrel custody `0x4b50…f001`: join `0x63c79960aa65a5e616bcc5751204f723573f595091dc4ca64aa02267a10626fe`.
     - Zama keeper: dispatch `0x52f48cdb1019dd3cff29a7280499350e894ac59bb16b95fa38f4d1f80acc63dc`, finalize `0xbd46246d85787e40f415504ace4a2b0ee4f59825c400c126e150f6a534780ed0` (public batch total 55 USDC; vault 497,742.83 → 497,797.83 USDC), claim `0x85a6623907868d5c1c005e11f893613159b08795ecef9b7c70c5fdd0228f294b`.
+    - Amounts, derived only from balances each exchange decrypted for itself: Kestrel 22 USDC, Norvane 33 USDC. Kestrel's figure comes from its cUSDC balance (56 → 29 across batches #740 and #741) minus its #741 deposit (share balance 266 → 271 = 5 shares at the public 1:1 rate). Norvane's is consistent (131 → 93 = 33 + 5).
+  - 15 Dec 2026, batch #741: both exchanges again, 5 USDC each, public total 10 USDC (`run-2026-12-15-*-batch741.json`; Kestrel's #740 and #741 runs merged in `run-2026-12-15-kestrel-batches740-741.json`).
+    - Kestrel join `0xe81334c0e1ae3a975749d706ed8f3848ecdb36b4ad276d8f63b33fed7cab6da2`, Norvane join `0x13588c0b43886c49eff7e5a719079a1ff1822b81cab1e9634199ac3062bc931c`.
+    - Zama keeper: dispatch `0xd276f9b864de5aa44737a37968dc1f9ee91f626e8f7386230518c184de026dfd`, finalize `0x5d5a453d4bef306f1daf1d8f2ba4539c1cb1024fc20cab85c9a00476dc1005ab`, claim `0x34b8925733e891f6a60ae961795d19e6a7c3dd6c08923e38ac9e3acc3171a2d5`.
   - 14 Dec 2026, batch #722, account `0x25D8…70a9` (`run-2026-12-14-kestrel.json`).
   - 13 Dec 2026, batch #692, account `0x4b50…f001`, single-exchange version (`run-2026-12-13.json`). Its transactions are in the table below.
 

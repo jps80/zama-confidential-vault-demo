@@ -66,15 +66,47 @@ export interface ReplayModel {
 const minutes = (from?: string, to?: string) =>
   from && to ? Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60000)) : undefined;
 
-/** Amount the omnibus joined with: confidential balance revealed before the join minus the one after it. */
+/**
+ * Amount the omnibus joined with, derived only from values the exchange itself decrypted:
+ * 1. shares this batch delivered = share balance after its claim − share balance before its join,
+ *    converted back with the public batch rate; or
+ * 2. cUSDC balance before the join − cUSDC balance after it, minus the other own joins in between
+ *    whose amounts are known from (1).
+ */
 function depositAmount(run: RunFile, join: Step | undefined): string | undefined {
   if (!join) return undefined;
-  const reveals = run.steps.filter((s) => s.kind === "reveal-asset" && s.revealed);
-  const before = [...reveals].reverse().find((s) => s.at < join.at && s.revealed!.value !== "0");
-  const after = reveals.find((s) => s.at > join.at);
+  const joins = run.steps.filter((s) => s.kind === "deposit" && s.batchId).sort((a, b) => a.at.localeCompare(b.at));
+  const reveals = (kind: Step["kind"]) => run.steps.filter((s) => s.kind === kind && s.revealed);
+
+  const fromShares = (j: Step): number | undefined => {
+    const next = joins.find((o) => o.at > j.at);
+    const prev = [...joins].reverse().find((o) => o.at < j.at);
+    const claim = run.steps.find((s) => s.kind === "claim" && s.batchId === j.batchId);
+    const finalize = run.steps.find((s) => s.kind === "finalize" && s.batchId === j.batchId);
+    const rate = finalize?.publicValues?.find((v) => v.label.startsWith("Exchange rate"))?.value;
+    if (!claim || !rate || !finalize?.vault) return undefined;
+    const prevClaim = prev && run.steps.find((s) => s.kind === "claim" && s.batchId === prev.batchId);
+    const after = reveals("reveal-share").find((s) => s.at > claim.at && (!next || s.at < next.at));
+    const before = [...reveals("reveal-share")].reverse().find((s) => s.at < j.at && (!prevClaim || s.at > prevClaim.at));
+    if (!after || !before) return undefined;
+    const shares = Number(after.revealed!.value) - Number(before.revealed!.value);
+    const perUsdc = (Number(rate) * 10 ** finalize.vault.assetDecimals) / 10 ** finalize.vault.shareDecimals;
+    return shares > 0 && perUsdc > 0 ? shares / perUsdc : undefined;
+  };
+
+  const direct = fromShares(join);
+  if (direct !== undefined) return String(direct);
+
+  const before = [...reveals("reveal-asset")].reverse().find((s) => s.at < join.at && s.revealed!.value !== "0");
+  const after = reveals("reveal-asset").find((s) => s.at > join.at);
   if (!before || !after) return undefined;
-  const diff = Number(before.revealed!.value) - Number(after.revealed!.value);
-  return diff > 0 ? String(diff) : undefined;
+  let spent = Number(before.revealed!.value) - Number(after.revealed!.value);
+  for (const other of joins.filter((o) => o !== join && o.at > before.at && o.at < after.at)) {
+    const known = fromShares(other);
+    if (known === undefined) return undefined;
+    spent -= known;
+  }
+  return spent > 0 ? String(Math.round(spent * 1e6) / 1e6) : undefined;
 }
 
 const handleOf = (step: Step | undefined, match: RegExp) => step?.handles?.find((h) => match.test(h.label))?.handle;
@@ -114,7 +146,10 @@ export function buildReplay(run: RunFile, others: RunFile[] = []): ReplayModel {
   const finalize = step("finalize", inBatch);
   // Prefer the keeper's claim; if custody sent it as a fallback, that is the delivery.
   const claim = step("claim", (s) => inBatch(s) && s.sentBy === "keeper") ?? step("claim", inBatch);
-  const reconcile = [...run.steps].reverse().find((s) => s.kind === "reveal-share" && s.revealed && s.revealed.value !== "0");
+  const nextJoin = run.steps.find((s) => s.kind === "deposit" && join && s.at > join.at);
+  const reconcile =
+    run.steps.find((s) => s.kind === "reveal-share" && s.revealed && s.revealed.value !== "0" && claim && s.at > claim.at && (!nextJoin || s.at < nextJoin.at)) ??
+    [...run.steps].reverse().find((s) => s.kind === "reveal-share" && s.revealed && s.revealed.value !== "0");
   const amount = depositAmount(run, join);
   /** Whole share balance the exchange decrypted (may include earlier batches). */
   const balance = reconcile?.revealed?.value;
@@ -401,7 +436,11 @@ function settleVisibility(run: RunFile, finalize: Step, amount?: string, reconst
     ),
     ...(total ? [{ label: "Batch total (everyone together)", value: total, tone: "public" as const }] : []),
     ...(total && amount && Number(total.split(" ")[0]) > Number(amount)
-      ? [{ label: "Everyone else, together", value: `${Number(total.split(" ")[0]) - Number(amount)} USDC: the total minus ours. How it splits between them stays private.`, tone: "muted" as const }]
+      ? [
+          participants.length === 2
+            ? { label: "Everyone else, together", value: `${Number(total.split(" ")[0]) - Number(amount)} USDC: the total minus ours. With only two participants, that is the other exchange's amount: privacy grows with the number of participants.`, tone: "muted" as const }
+            : { label: "Everyone else, together", value: `${Number(total.split(" ")[0]) - Number(amount)} USDC: the total minus ours. How it splits between them stays private.`, tone: "muted" as const },
+        ]
       : []),
   ];
   if (participants.length === 0) {
