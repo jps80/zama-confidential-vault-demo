@@ -41,11 +41,12 @@ You need Node 20+ and, for live steps, MetaMask on Sepolia with two funded accou
   - ERC-4626 vault: `0xAbca19eaBB28E7Af4D4497916e3212E705Bbed59`
 - FHEVM ACL (Sepolia preset): `0xf0Ffdc93b7E186bC2f8CB3dAA75D86d1930A433D`
 - Recorded runs (`data/`):
-  - **15 Dec 2026, batch #740: Norvane and Kestrel in the same batch** (`run-2026-12-15-*-batch740.json`). It is replayed in `/demo`.
+  - **15 Dec 2026, batch #740: Norvane and Kestrel in the same batch** (`run-2026-12-15-*-batch740.json`). It is replayed in `/demo` from Norvane's side (`run-2026-12-15-norvane-batches740-741.json`; Norvane's join-time handle and ACL reads came from a lagging RPC node and were removed).
     - Norvane custody `0x25D8…70a9`: join `0x5b013c12b7ead8b31d5c0e105136f6ac9182f7c6674cc940dc2485b486344218`.
     - Kestrel custody `0x4b50…f001`: join `0x63c79960aa65a5e616bcc5751204f723573f595091dc4ca64aa02267a10626fe`.
     - Zama keeper: dispatch `0x52f48cdb1019dd3cff29a7280499350e894ac59bb16b95fa38f4d1f80acc63dc`, finalize `0xbd46246d85787e40f415504ace4a2b0ee4f59825c400c126e150f6a534780ed0` (public batch total 55 USDC; vault 497,742.83 → 497,797.83 USDC), claim `0x85a6623907868d5c1c005e11f893613159b08795ecef9b7c70c5fdd0228f294b`.
     - Amounts, derived only from balances each exchange decrypted for itself: Kestrel 22 USDC, Norvane 33 USDC. Kestrel's figure comes from its cUSDC balance (56 → 29 across batches #740 and #741) minus its #741 deposit (share balance 266 → 271 = 5 shares at the public 1:1 rate). Norvane's is consistent (131 → 93 = 33 + 5).
+  - 18 Dec 2026, Norvane alone: deposit batch #811 (20 USDC, join `0x6037aa11a5eb6897d3813b3e4c4b3ff4ab4203694c1afb440395921a37bf8cd8`, keeper dispatch `0x41ebb143c506d692474109144168b3e7343beb86391cb69d653f40a112e82221`, finalize `0x2fa0033fa0440aa4cbfc5a97836aa144001295f7aa6139c3002a3a4aec93196e`, claim from custody `0xc6a1445f30de79fcceaee7cdf69af53edc12ccbc5d104da82341da64009faa4d`), then a redeem joined to redeem batch #816 (`0x6a9222cac8c052c2608ee267847028f1f6ef3c69244e0805e84f2f0b440c12e5`) (`run-2026-12-18-norvane-batch811-redeem816.json`).
   - 15 Dec 2026, batch #741: both exchanges again, 5 USDC each, public total 10 USDC (`run-2026-12-15-*-batch741.json`; Kestrel's #740 and #741 runs merged in `run-2026-12-15-kestrel-batches740-741.json`).
     - Kestrel join `0xe81334c0e1ae3a975749d706ed8f3848ecdb36b4ad276d8f63b33fed7cab6da2`, Norvane join `0x13588c0b43886c49eff7e5a719079a1ff1822b81cab1e9634199ac3062bc931c`.
     - Zama keeper: dispatch `0xd276f9b864de5aa44737a37968dc1f9ee91f626e8f7386230518c184de026dfd`, finalize `0x5d5a453d4bef306f1daf1d8f2ba4539c1cb1024fc20cab85c9a00476dc1005ab`, claim `0x34b8925733e891f6a60ae961795d19e6a7c3dd6c08923e38ac9e3acc3171a2d5`.

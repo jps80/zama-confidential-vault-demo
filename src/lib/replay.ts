@@ -109,6 +109,28 @@ function depositAmount(run: RunFile, join: Step | undefined): string | undefined
   return spent > 0 ? String(Math.round(spent * 1e6) / 1e6) : undefined;
 }
 
+/**
+ * Fallback: the public batch total minus the other participants' amounts, when every other
+ * participant's amount is known from its own recorded run (each derived from its own reveals).
+ */
+function amountFromOthers(run: RunFile, join: Step | undefined, others: RunFile[]): string | undefined {
+  if (!join?.batchId) return undefined;
+  const finalize = run.steps.find((s) => s.kind === "finalize" && s.batchId === join.batchId);
+  const total = Number(finalize?.publicValues?.find((v) => v.label.startsWith("Batch total"))?.value.split(" ")[0]);
+  const participants = finalize?.participants ?? [];
+  if (!Number.isFinite(total) || participants.length === 0) return undefined;
+  let rest = total;
+  for (const p of participants) {
+    if (getAddress(p.address) === getAddress(run.account)) continue;
+    const other = others.find((o) => getAddress(o.account) === getAddress(p.address));
+    const otherJoin = other?.steps.find((s) => s.kind === "deposit" && s.batchId === join.batchId);
+    const known = other && otherJoin ? depositAmount(other, otherJoin) : undefined;
+    if (known === undefined) return undefined;
+    rest -= Number(known);
+  }
+  return rest > 0 ? String(Math.round(rest * 1e6) / 1e6) : undefined;
+}
+
 const handleOf = (step: Step | undefined, match: RegExp) => step?.handles?.find((h) => match.test(h.label))?.handle;
 
 function nameOf(run: RunFile, address: string): string {
@@ -150,7 +172,7 @@ export function buildReplay(run: RunFile, others: RunFile[] = []): ReplayModel {
   const reconcile =
     run.steps.find((s) => s.kind === "reveal-share" && s.revealed && s.revealed.value !== "0" && claim && s.at > claim.at && (!nextJoin || s.at < nextJoin.at)) ??
     [...run.steps].reverse().find((s) => s.kind === "reveal-share" && s.revealed && s.revealed.value !== "0");
-  const amount = depositAmount(run, join);
+  const amount = depositAmount(run, join) ?? amountFromOthers(run, join, others);
   /** Whole share balance the exchange decrypted (may include earlier batches). */
   const balance = reconcile?.revealed?.value;
   /** Shares this batch delivered: deposit × public rate. Only known when the deposit amount is. */

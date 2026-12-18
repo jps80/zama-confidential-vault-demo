@@ -8,15 +8,15 @@ import { short, txUrl } from "@/lib/config";
 import { buildReplay } from "@/lib/replay";
 import type { RunFile } from "@/lib/run";
 import kestrel740 from "../../../data/run-2026-12-15-kestrel-batches740-741.json";
-import norvane740 from "../../../data/run-2026-12-15-norvane-batch740.json";
+import norvane740 from "../../../data/run-2026-12-15-norvane-batches740-741.json";
 
 // Real recorded runs, newest first. Each is replayed with the exchange that recorded it.
-// Batch #740 (15 Dec): Norvane and Kestrel in the same batch. Replayed from Kestrel's side, from its
-// recording of batches #740 and #741 (the later reveals give Kestrel's #740 amount); Norvane's run is passed along. Earlier runs (#692, #722) are kept in data/ and listed in the README.
+// Batch #740 (15 Dec): Norvane and Kestrel in the same batch. Replayed from Norvane's side; Kestrel's run
+// (batches #740 and #741) is passed along, and its own reveals give the split of the public total. Earlier runs (#692, #722) are kept in data/ and listed in the README.
 const RUNS: { id: string; label: string; run: RunFile }[] = [
-  { id: "kestrel-740", label: "Kestrel · batch #740 · 15 Dec", run: kestrel740 as unknown as RunFile },
+  { id: "norvane-740", label: "Norvane · batch #740 · 15 Dec", run: norvane740 as unknown as RunFile },
 ];
-const SUPPORTING: RunFile[] = [norvane740 as unknown as RunFile];
+const SUPPORTING: RunFile[] = [kestrel740 as unknown as RunFile];
 
 /**
  * Guided replay of the recorded Sepolia run (spec: demo-replay). No wallet, no chain reads:
